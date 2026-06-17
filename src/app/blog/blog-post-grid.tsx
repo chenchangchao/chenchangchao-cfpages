@@ -17,7 +17,7 @@ export type BlogPostMeta = {
 }
 
 const categoryAliases: Record<string, string> = {
-  life: "人生经历",
+  life: "生活与随笔",
   "reading-note": "阅读笔记",
 }
 
