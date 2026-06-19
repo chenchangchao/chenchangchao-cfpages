@@ -167,7 +167,7 @@ export default function GalleryPage() {
       ) : (
         <div className="space-y-14">
           {albums.map((album) => (
-            <section key={album.id} className="space-y-5">
+            <section id={album.id} key={album.id} className="scroll-mt-24 space-y-5">
               <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
                 <div className="space-y-2">
                   <div className="flex flex-wrap items-center gap-2">

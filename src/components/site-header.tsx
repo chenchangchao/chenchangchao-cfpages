@@ -4,6 +4,7 @@ import * as React from "react"
 import Link from "next/link"
 import { House } from "lucide-react"
 import { ThemeToggle } from "./theme-toggle"
+import { SearchDialog } from "./search-dialog"
 import { Icons } from "./icons" 
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
@@ -145,6 +146,7 @@ export function SiteHeader() {
         </div>
 
         <div className="flex items-center space-x-2">
+          <SearchDialog />
           <Link href="https://github.com/chenchangchao" target="_blank" rel="noreferrer">
             <Button variant="ghost" size="icon" className="w-9 h-9">
               <Icons.gitHub className="h-4 w-4" />
