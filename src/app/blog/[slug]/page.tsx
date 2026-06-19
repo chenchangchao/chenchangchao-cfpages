@@ -4,7 +4,7 @@ import Link from "next/link"
 import { notFound } from "next/navigation"
 import matter from "gray-matter"
 import { marked } from "marked"
-import { ArrowLeft, Calendar, History, Tag } from "lucide-react"
+import { ArrowLeft, Calendar, ChevronLeft, ChevronRight, History, Tag } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
 
 type BlogPostFrontmatter = {
@@ -20,6 +20,12 @@ type HeadingItem = {
   id: string
   level: number
   text: string
+}
+
+type BlogPostNavItem = {
+  slug: string
+  title: string
+  dateValue: number
 }
 
 const contentDir = path.join(process.cwd(), "src/app/blog/[slug]")
@@ -59,6 +65,34 @@ function slugify(text: string) {
 
 function buildHeadingHref(id: string) {
   return `#${encodeURIComponent(id)}`
+}
+
+function getPostDateValue(frontmatter: BlogPostFrontmatter) {
+  return new Date(
+    frontmatter.updated_at || frontmatter.created_at || frontmatter.date || 0
+  ).getTime()
+}
+
+function getBlogPostNavItems() {
+  if (!fs.existsSync(contentDir)) return []
+
+  return fs
+    .readdirSync(contentDir)
+    .filter((file) => file.endsWith(".md"))
+    .map((file): BlogPostNavItem => {
+      const filePath = path.join(contentDir, file)
+      const fileContent = fs.readFileSync(filePath, "utf8")
+      const { data } = matter(fileContent)
+      const frontmatter = normalizeFrontmatter(data)
+      const slug = file.replace(".md", "")
+
+      return {
+        slug,
+        title: frontmatter.title || slug,
+        dateValue: getPostDateValue(frontmatter),
+      }
+    })
+    .sort((a, b) => b.dateValue - a.dateValue)
 }
 
 function buildToc(html: string) {
@@ -135,6 +169,13 @@ export default async function BlogPostPage({
   const rawHtml = await marked.parse(content)
   const htmlWithIds = addHeadingIds(rawHtml)
   const toc = buildToc(htmlWithIds)
+  const posts = getBlogPostNavItems()
+  const currentPostIndex = posts.findIndex((post) => post.slug === slug)
+  const previousPost = currentPostIndex > 0 ? posts[currentPostIndex - 1] : undefined
+  const nextPost =
+    currentPostIndex >= 0 && currentPostIndex < posts.length - 1
+      ? posts[currentPostIndex + 1]
+      : undefined
 
   return (
     <div className="mx-auto max-w-screen-2xl px-4 sm:px-6">
@@ -183,6 +224,54 @@ export default async function BlogPostPage({
               <div dangerouslySetInnerHTML={{ __html: htmlWithIds }} />
             </div>
           </div>
+
+          <nav className="grid gap-4 border-t border-border/60 pt-8 sm:grid-cols-2" aria-label="文章翻页">
+            {previousPost ? (
+              <Link
+                href={`/blog/${previousPost.slug}`}
+                className="group flex min-h-28 items-center gap-4 rounded-lg border border-border/60 bg-card/40 p-5 transition-colors hover:border-primary/40 hover:bg-accent/20"
+              >
+                <ChevronLeft className="h-6 w-6 shrink-0 text-muted-foreground transition-transform group-hover:-translate-x-1 group-hover:text-foreground" />
+                <div className="min-w-0">
+                  <div className="text-sm text-muted-foreground">上一篇</div>
+                  <div className="mt-2 line-clamp-2 text-lg font-semibold leading-snug group-hover:text-primary">
+                    {previousPost.title}
+                  </div>
+                </div>
+              </Link>
+            ) : (
+              <div className="flex min-h-28 items-center gap-4 rounded-lg border border-dashed border-border/60 p-5 text-muted-foreground">
+                <ChevronLeft className="h-6 w-6 shrink-0" />
+                <div>
+                  <div className="text-sm">上一篇</div>
+                  <div className="mt-2 text-lg font-semibold">已经是第一篇</div>
+                </div>
+              </div>
+            )}
+
+            {nextPost ? (
+              <Link
+                href={`/blog/${nextPost.slug}`}
+                className="group flex min-h-28 items-center justify-end gap-4 rounded-lg border border-border/60 bg-card/40 p-5 text-right transition-colors hover:border-primary/40 hover:bg-accent/20"
+              >
+                <div className="min-w-0">
+                  <div className="text-sm text-muted-foreground">下一篇</div>
+                  <div className="mt-2 line-clamp-2 text-lg font-semibold leading-snug group-hover:text-primary">
+                    {nextPost.title}
+                  </div>
+                </div>
+                <ChevronRight className="h-6 w-6 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-1 group-hover:text-foreground" />
+              </Link>
+            ) : (
+              <div className="flex min-h-28 items-center justify-end gap-4 rounded-lg border border-dashed border-border/60 p-5 text-right text-muted-foreground">
+                <div>
+                  <div className="text-sm">下一篇</div>
+                  <div className="mt-2 text-lg font-semibold">已经是最后一篇</div>
+                </div>
+                <ChevronRight className="h-6 w-6 shrink-0" />
+              </div>
+            )}
+          </nav>
         </section>
 
         <aside className="hidden lg:sticky lg:top-28 lg:block lg:max-h-[calc(100vh-8rem)] lg:self-start lg:overflow-y-auto lg:overscroll-contain">
