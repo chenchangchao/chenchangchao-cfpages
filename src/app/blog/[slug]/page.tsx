@@ -6,6 +6,7 @@ import matter from "gray-matter"
 import { marked } from "marked"
 import { ArrowLeft, Calendar, ChevronLeft, ChevronRight, History, Tag } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
+import { ArticleActions } from "@/components/article-actions"
 
 type BlogPostFrontmatter = {
   title?: string
@@ -176,6 +177,7 @@ export default async function BlogPostPage({
     currentPostIndex >= 0 && currentPostIndex < posts.length - 1
       ? posts[currentPostIndex + 1]
       : undefined
+  const title = frontmatter.title || slug
 
   return (
     <div className="mx-auto max-w-screen-2xl px-4 sm:px-6">
@@ -195,7 +197,7 @@ export default async function BlogPostPage({
             </div>
             
             <h1 className="text-3xl font-bold tracking-tight sm:text-4xl text-center">
-              {frontmatter.title || slug}
+              {title}
             </h1>
 
             <div className="flex flex-wrap items-center text-sm text-muted-foreground gap-x-6 gap-y-2">
@@ -224,6 +226,8 @@ export default async function BlogPostPage({
               <div dangerouslySetInnerHTML={{ __html: htmlWithIds }} />
             </div>
           </div>
+
+          <ArticleActions slug={slug} title={title} initialLikes={0} />
 
           <nav className="grid gap-4 border-t border-border/60 pt-8 sm:grid-cols-2" aria-label="文章翻页">
             {previousPost ? (
