@@ -5,9 +5,10 @@
   "scripts": {
     "predev": "node scripts/generate-search-index.mjs",
     "dev": "next dev",
-    "prebuild": "node scripts/generate-search-index.mjs",
+    "prebuild": "bun run optimize-images && node scripts/generate-search-index.mjs",
     "build": "next build",
     "start": "serve out",
+    "optimize-images": "node scripts/optimize-images.mjs",
     "check:supabase": "node scripts/check-supabase-env.mjs",
     "lint": "eslint"
   },
@@ -38,6 +39,7 @@
     "eslint": "^9",
     "eslint-config-next": "16.2.7",
     "serve": "^14.2.6",
+    "sharp": "^0.35.2",
     "tailwindcss": "^4",
     "typescript": "^5"
   },
