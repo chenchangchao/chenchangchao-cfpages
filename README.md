@@ -34,3 +34,4 @@ git push origin dev0610
 
 ## resources
 - https://dash.cloudflare.com/dcc5e7f097d3653d65d9f4d6e78eb88b/home/overview
+- https://dash.cloudflare.com/dcc5e7f097d3653d65d9f4d6e78eb88b/workers/services/view/chenchangchao-cfpages/production/settings

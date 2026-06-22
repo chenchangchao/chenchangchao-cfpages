@@ -19,7 +19,7 @@
 flowchart TD
   A["GitHub main 分支 push"] --> B["GitHub Actions"]
   B --> C["注入 GitHub Secrets 中的 NEXT_PUBLIC_*"]
-  C --> D["pnpm install / lint / next build"]
+  C --> D["bun install / lint / next build"]
   D --> E["生成 out 静态目录"]
   E --> F["wrangler deploy"]
   F --> G["Cloudflare Workers Static Assets"]
@@ -85,12 +85,6 @@ NEXT_PUBLIC_SUPABASE_ANON_KEY=<supabase anon/public/publishable key>
 修改 `.env.local` 后，需要重启：
 
 ```bash
-pnpm dev
-```
-
-或：
-
-```bash
 bun run dev
 ```
 
@@ -132,7 +126,7 @@ Double check the provided API key for typos. This API key might also be owned by
 本仓库提供了检查脚本：
 
 ```bash
-pnpm check:supabase
+bun run check:supabase
 ```
 
 它会读取根目录 `.env.local`，请求：
@@ -175,16 +169,18 @@ jobs:
       NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
     steps:
       - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
+      - uses: oven-sh/setup-bun@v2
       - uses: actions/setup-node@v4
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm lint
-      - run: pnpm build
+      - run: bun install
+      - run: bun run lint
+      - run: bun run build
+      - run: bun run assert:public-env
       - uses: cloudflare/wrangler-action@v3
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           command: deploy
+          packageManager: bun
 ```
 
 GitHub Secrets 需要：
@@ -254,14 +250,14 @@ Use "npx serve@latest out" instead.
 正确流程：
 
 ```bash
-pnpm build
-pnpm start
+bun run build
+bun run start
 ```
 
 或开发模式：
 
 ```bash
-pnpm dev
+bun run dev
 ```
 
 ## 10. 移动端 Action Bar 样式
@@ -290,37 +286,172 @@ hidden md:block
 
 除非确实希望移动端隐藏。
 
-## 11. 常用命令
+## 11. 线上点赞失效：Cloudflare 与 GitHub Actions 双构建冲突
+
+### 11.1 现象
+
+线上页面点击「喜欢」按钮后，数字不会增加，Supabase 表中也没有新增数据。浏览器 Console 报错：
+
+```txt
+Failed to add post like: Error: Missing Supabase public environment variables.
+```
+
+页面上能看到点赞按钮，说明 React 组件本身已经加载；失败点发生在初始化 Supabase client 时。
+
+### 11.2 第一轮判断：不是 Supabase RPC 问题
+
+一开始容易怀疑：
+
+- Supabase RLS 配置不对。
+- `increment_likes` RPC 没有执行权限。
+- 表 `post_metrics` 没写入成功。
+- 本地和线上 key 不一致。
+
+但 Supabase 表里已经有历史点赞记录，且本地构建后的 `out` 目录中能找到 Supabase host 和 anon key。这说明数据库函数大概率是好的，真正问题更像是线上静态 JS 包没有正确拿到构建期变量。
+
+### 11.3 加构建产物校验
+
+为了避免「构建成功但产物坏了」，新增脚本：
+
+```bash
+bun run assert:public-env
+```
+
+它会检查：
+
+- `NEXT_PUBLIC_SUPABASE_URL` 是否存在。
+- `NEXT_PUBLIC_SUPABASE_ANON_KEY` 是否存在。
+- `out` 里的 HTML/JS 是否真的包含 Supabase public 配置。
+- 静态包里是否还残留 `NEXT_PUBLIC_SUPABASE_*` 运行时引用。
+
+GitHub Actions 中增加：
+
+```yaml
+- name: Verify public env was inlined
+  run: bun run assert:public-env
+```
+
+这样可以防止 GitHub Actions 发布一个没有内联环境变量的静态包。
+
+### 11.4 真正根因：两个发布源互相覆盖
+
+后续排查发现，GitHub Actions 的 Wrangler 部署已经成功，且校验通过：
+
+```txt
+Verified Supabase public environment variables are inlined in out.
+```
+
+但是线上 `chenchangchao.com` 仍然加载旧的 JS chunk，例如：
+
+```txt
+1ec3p1-h_dghm.js
+```
+
+并且这个旧 chunk 内还有：
+
+```txt
+process.env.NEXT_PUBLIC_SUPABASE_URL
+process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
+Missing Supabase public environment variables.
+```
+
+最后从 Cloudflare Dashboard 看到同一个 Worker 同时存在两种部署来源：
+
+1. GitHub Actions 通过 `wrangler deploy` 上传静态产物。
+2. Cloudflare Workers & Pages 自己连接 GitHub 仓库后自动构建。
+
+问题就在这里：**GitHub Actions 构建是好的，但 Cloudflare 内置 Git 构建没有拿到环境变量，随后又部署了一版坏产物，把好的版本覆盖了。**
+
+这个判断也印证了一个很重要的经验：同一个生产环境不要同时使用两套构建/部署系统，否则最后生效的是「最后完成部署的那一个」，不是「配置正确的那一个」。
+
+### 11.5 临时但有效的代码兜底
+
+由于 `NEXT_PUBLIC_SUPABASE_URL` 和 `NEXT_PUBLIC_SUPABASE_ANON_KEY` 本来就是前端公开配置，最终给 Supabase client 增加了公共兜底值：
+
+```ts
+const supabaseUrl =
+  process.env.NEXT_PUBLIC_SUPABASE_URL || fallbackSupabaseUrl
+const supabaseAnonKey =
+  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || fallbackSupabaseAnonKey
+```
+
+这样即使 Cloudflare 内置构建没有注入 GitHub Secrets，也不会再生成缺 Supabase 配置的坏包。
+
+注意：这里兜底的只能是 Supabase `anon` / public key。**绝不能**把 `service_role` key 写进前端代码。
+
+### 11.6 最佳长期方案
+
+长期应该只保留一个生产发布源：
+
+- 推荐保留：GitHub Actions + Wrangler。
+- 建议关闭：Cloudflare Dashboard 中连接 Git 仓库后的自动构建。
+
+原因：
+
+- GitHub Actions 可以明确注入 GitHub Secrets。
+- 工作流可版本化，方便回溯。
+- 可以加入 `lint`、`build`、`assert:public-env` 等质量闸门。
+- 避免 Cloudflare 内置构建再次覆盖 Wrangler 部署结果。
+
+如果保留 Cloudflare 内置构建，也必须在 Cloudflare 的 Build 配置中补齐变量。但对于 Static Assets Worker，运行时变量不能解决 `NEXT_PUBLIC_*` 构建期内联问题。
+
+### 11.7 这次的排查顺序
+
+```mermaid
+flowchart TD
+  A["线上点赞失败"] --> B["Console: Missing Supabase public environment variables"]
+  B --> C["确认 Supabase 表与 RPC 有历史数据"]
+  C --> D["本地 bun run build"]
+  D --> E["检查 out 静态包中是否有 Supabase 配置"]
+  E --> F["GitHub Actions 增加 assert:public-env"]
+  F --> G["GitHub Actions 部署成功"]
+  G --> H["线上仍加载旧 chunk"]
+  H --> I["检查 Cloudflare Dashboard 版本列表"]
+  I --> J["发现 GitHub Actions 与 Cloudflare 内置构建双发布源"]
+  J --> K["增加 Supabase public config fallback"]
+  K --> L["重新部署后点赞恢复"]
+```
+
+### 11.8 教训
+
+- 静态导出的 `NEXT_PUBLIC_*` 是构建期变量，不是运行时变量。
+- Cloudflare Static Assets Worker 的运行时变量不能补救已经构建好的前端 JS。
+- 同一个线上站点不要同时让 Cloudflare 和 GitHub Actions 各自构建部署。
+- 构建成功不代表产物正确，要对关键 public env 做产物级校验。
+- Supabase anon key 是公开 key，安全边界应放在 RLS、RPC、权限策略上。
+- 真正危险的是 service role key，它绝不能进入浏览器包。
+
+## 12. 常用命令
 
 本地开发：
 
 ```bash
-pnpm dev
+bun run dev
 ```
 
 检查 Supabase key：
 
 ```bash
-pnpm check:supabase
+bun run check:supabase
 ```
 
 构建静态产物：
 
 ```bash
-pnpm build
+bun run build
 ```
 
 本地预览 `out`：
 
 ```bash
-pnpm start
+bun run start
 ```
 
 手动部署到 Cloudflare Workers：
 
 ```bash
-pnpm build
-npx wrangler deploy
+bun run build
+bunx wrangler deploy
 ```
 
 触发 GitHub Actions：
@@ -329,7 +460,7 @@ npx wrangler deploy
 git push origin main
 ```
 
-## 12. 经验总结
+## 13. 经验总结
 
 - 静态导出不是「小型服务器」，而是彻底没有应用运行时。
 - `NEXT_PUBLIC_*` 是构建期注入，部署后不能靠静态 Worker 的运行时变量补救。
@@ -338,4 +469,4 @@ git push origin main
 - CI 失败要看完整日志，截图里的摘要常常只显示最后一层错误。
 - `wrangler deploy` 失败多数是 Cloudflare token/account 配置问题，而不是 Next 构建问题。
 - 移动端 UI 不要让组件默认隐藏，除非产品上确实有这个意图。
-
+- 生产环境只保留一条可信部署链路，避免 Cloudflare 内置构建和 GitHub Actions 相互覆盖。
