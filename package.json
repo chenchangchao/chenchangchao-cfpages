@@ -10,6 +10,7 @@
     "start": "serve out",
     "optimize-images": "node scripts/optimize-images.mjs",
     "check:supabase": "node scripts/check-supabase-env.mjs",
+    "assert:public-env": "node scripts/assert-public-env-inlined.mjs",
     "lint": "eslint"
   },
   "dependencies": {
