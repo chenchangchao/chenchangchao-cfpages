@@ -1,7 +1,7 @@
 ---
 title: "父亲节随笔"
 created_at: "2026-06-21"
-description: "父亲节随笔"
+description: "父亲节随笔，本文内容不包含任何AI生成的内容。"
 category: "生活与随笔"
 ---
 
