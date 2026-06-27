@@ -11,6 +11,7 @@
     "optimize-images": "node scripts/optimize-images.mjs",
     "check:supabase": "node scripts/check-supabase-env.mjs",
     "assert:public-env": "node scripts/assert-public-env-inlined.mjs",
+    "deploy:comments-api": "bunx wrangler deploy --config workers/comments-api/wrangler.toml",
     "lint": "eslint"
   },
   "dependencies": {

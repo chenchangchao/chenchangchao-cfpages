@@ -7,6 +7,7 @@ import { marked } from "marked"
 import { ArrowLeft, Calendar, ChevronLeft, ChevronRight, History, Tag } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
 import { ArticleActions } from "@/components/article-actions"
+import { CommentSection } from "@/components/comment-section"
 
 type BlogPostFrontmatter = {
   title?: string
@@ -228,6 +229,8 @@ export default async function BlogPostPage({
           </div>
 
           <ArticleActions slug={slug} title={title} initialLikes={0} />
+
+          <CommentSection slug={slug} />
 
           <nav className="grid gap-4 border-t border-border/60 pt-8 sm:grid-cols-2" aria-label="文章翻页">
             {previousPost ? (

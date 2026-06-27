@@ -1,0 +1,10 @@
+name = "chenchangchao-comments-api"
+main = "src/index.ts"
+compatibility_date = "2026-06-09"
+
+[vars]
+ALLOWED_ORIGIN = "https://chenchangchao.com"
+SUPABASE_URL = "https://qfxwgtwssapfznhvctnf.supabase.co"
+
+workers_dev = false
+preview_urls = false
