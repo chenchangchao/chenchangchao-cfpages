@@ -1,149 +1,157 @@
-## my website
+# ChenChangChao Personal Website
 
-### 项目介绍
+陈常超的个人网站，记录 AI 应用开发、阅读笔记、生活随笔、照片画廊与项目实践。
 
-本项目是一个基于Next.js的个人网站，包含个人简介、技能展示、项目展示、博客文章、联系信息等模块。网站采用响应式设计，适配不同设备，具有良好的用户体验。
+站点采用 Next.js App Router 静态导出，部署到 Cloudflare Workers Static Assets；互动能力使用 Supabase 与独立 Cloudflare Worker API 承载。
 
-### 技术栈
+## 功能
 
-- React：前端框架
-- React Router：路由管理
-- Zustand：状态管理
-- Fetch：HTTP请求库
+- 博客文章：Markdown 内容、文章目录、上一篇/下一篇导航
+- 搜索：构建期生成静态索引，客户端使用 `cmdk` + `fuse.js` 搜索
+- 时间画廊：展示 `public/static/images` 下的照片与视频
+- AI 朗读：文章 frontmatter 绑定音频文件，前端展示播放器
+- 互动：点赞、分享、匿名评论
+- 评论审核：`/admin/comments` 管理评论状态
+- 主题切换：支持浅色、深色与系统主题
 
+## 技术栈
 
-### shadcn-ui
-```bash
-bunx --bun shadcn@latest init -t next
-bunx shadcn@latest add button dropdown-menu
-bun add lucide-react
-bun add next-themes
-bunx shadcn@latest add navigation-menu
-bunx --bun shadcn@latest add carousel
+- Runtime：Bun
+- Framework：Next.js App Router、React、TypeScript
+- Styling：Tailwind CSS、shadcn/ui 风格组件
+- Content：Markdown、`gray-matter`、`marked`
+- Search：`cmdk`、`fuse.js`
+- Database：Supabase PostgreSQL
+- Deploy：GitHub Actions、Cloudflare Workers Static Assets、Wrangler
 
+## 项目结构
+
+```txt
+src/
+  app/
+    blog/
+      [slug]/        # Markdown 博客文章与文章详情页
+      gallery/       # 时间画廊
+    admin/comments/  # 评论审核页面
+  components/        # 站点组件
+  lib/               # 内容读取、Supabase、评论等工具
+workers/
+  comments-api/      # 评论审核 Cloudflare Worker API
+public/
+  search-index.json  # 构建期生成的搜索索引
+  static/images/     # 图片与视频资源
+scripts/
+  generate-search-index.mjs
+  generate-post-audio.mjs
+  optimize-images.mjs
 ```
 
-### git actions
-```bash
-git add .
-git commit -m "init"
-git push origin dev
-git branch 
-git push origin dev0610
-```
+## 本地开发
 
-## resources
-- https://dash.cloudflare.com/dcc5e7f097d3653d65d9f4d6e78eb88b/home/overview
-- https://dash.cloudflare.com/dcc5e7f097d3653d65d9f4d6e78eb88b/workers/services/view/chenchangchao-cfpages/production/settings
+安装依赖：
 
-## vitpress 创建一个新项目
 ```bash
-cd packages
-git clone https://github.com/TheDevLogger/shadcnui-tailwind-react-electron-starter
 bun install
-# 在vitepress 集成tailwindcss
-bun add tailwindcss @tailwindcss/postcss7-compat postcss autoprefixer -D
-bunx tailwindcss init
 ```
 
-## sources
-* [shadcn](https://ui.shadcn.com/)
-* [https://github.com/alex8088/electron-vite](https://github.com/alex8088/electron-vite)
-* [https://emersonbottero.github.io/vitepress-plugin-mermaid/guide/getting-started.html](https://emersonbottero.github.io/vitepress-plugin-mermaid/guide/getting-started.html)
-
-The issue here is that the searchConfig object is not conforming to the expected type.
-
-The error message indicates that the provider property should be either "local" or "algolia", but in your searchConfig object, it's defined as a string (provider: string).
-
-To fix this, you should change the type of the provider property to a literal type, like this:
-
-搜索定位神器algolia,
-```typescript 
-const searchConfig = {
-  provider: "local" as const,
-  options: {
-    locales: { }
-  }
-}
-```
-### git operation
-```bash
-git clone git@github.com:chenchangchao/learn_git.git
-git branch -av
-git checkout -b mac-dev #等价于git branch mac-dev;git checkout mac-dev
-git branch 
-
-bun create next-app@latest . --ts --eslint --src-dir --use-bun  --tailwind --turbopack 
-bunx --bun shadcn@latest add button
-bunx --bun shadcn@latest init
-bunx --bun shadcn@latest add button
-git add .
-git commit -m "add some code"
-git push origin mac-dev
-```
+启动开发服务器：
 
 ```bash
-git init
-git status
-git add .
-git commit -m "init"
-git remote add origin git@github.com:chenchangchao/chenchangchao.com.git
-git remote -v
-# 首次推送建议加 -u，绑定本地 main 分支与远程 main 分支（后续推送可直接 git push）
-git push -u origin main
+bun run dev
 ```
-- 我自己的个人网站设想 我的独立域名 chenchangchao.com 我的日志，博客，照片，视频，个人专属网站，参考对标小德德个人网站，https://novakdjokovic.com/en/ 功能特性，支持中英双语，合照，个人邮箱注册contact@chenchangchao.com
 
-- 主要技术栈： pg,bun,vitepress,
+常用检查：
 
-- project,blog,
-- landlord game,about driving,yuliang,wuao
-
-
-## algolia search
-- https://www.algolia.com/doc/api-reference/api-methods/search/
 ```bash
-npx create-instantsearch-app@latest instantsearch-app \
-    --name 'instantsearch-app' \
-    --template 'InstantSearch.js' \
-    --app-id 'your_appid' \
-    --api-key 'your_apikey' \
-    --index-name 'algolia_apparel_sample_dataset' \
-    --attributes-to-display 'title,description' \
-    --no-interactive \
-    --image-attribute 'showcase_image'
-
-
-npm start
-
-bun add -D eslint prettier prettier-plugin-tailwindcss @typescript-eslint/parser @typescript-eslint/eslint-plugin
-
-bun add -D @types/node @types/react @types/react-dom react-dom react react-router-dom
-
-./node_modules/.bin/turbo run build --filter=@algolia/app-search-javascript-react-demo
-./node_modules/.bin/tsc --version
-./node_modules/.bin/tsc --noEmit --pretty
-./node_modules/.bin/tsc --noEmit --pretty --allowJs --checkJs
-./node_modules/.bin/tsc --init 
-./node_modules/.bin/tsc --build 
-
-bunx ts-node src/server.ts
-bunx drizzle-kit generate
-bunx drizzle-kit push 
-bunx drizzle-kit push --schema=./db/schema.ts
-bunx drizzle-kit studio
-
-bun create next-app chen-blog-website --typescript --eslint --tailwind --src-dir --app --import-alias "@/*"
-# or
-bun dev
-openssl rand -base64 32
-
-pnpm init 
-pnpm --package=typescript dlx tsc --init
-pnpm i @prisma/client fastify fastify-zod zod-to-json-schema fastify-jwt
-mkdir src
-# initialise prisma
-pnpx prisma init --datasource-provider mysql
-# migrate the schema
-pnpx prisma migrate dev --name init
+bun run lint
+bun run build
 ```
+
+本地预览静态导出产物：
+
+```bash
+bun run build
+bun run start
+```
+
+## 环境变量
+
+本地开发需要在项目根目录创建 `.env.local`：
+
+```bash
+NEXT_PUBLIC_SUPABASE_URL=
+NEXT_PUBLIC_SUPABASE_ANON_KEY=
+```
+
+GitHub Actions 中也需要配置同名 Secrets，用于构建期注入前端静态包。
+
+评论审核 Worker 还需要通过 Wrangler 配置 secrets：
+
+```bash
+bunx wrangler secret put SUPABASE_SERVICE_ROLE_KEY --config workers/comments-api/wrangler.toml
+bunx wrangler secret put ADMIN_TOKEN --config workers/comments-api/wrangler.toml
+```
+
+安全边界：
+
+- `NEXT_PUBLIC_SUPABASE_URL` 和 `NEXT_PUBLIC_SUPABASE_ANON_KEY` 是前端公开配置。
+- `SUPABASE_SERVICE_ROLE_KEY` 和 `ADMIN_TOKEN` 只能作为 Cloudflare Worker Secret 保存。
+- 不要把任何真实密钥、连接串、OAuth 回调 URL 或终端流水账提交到仓库。
+
+## 部署
+
+主站通过 GitHub Actions 部署：
+
+```txt
+GitHub main -> GitHub Actions -> next build -> wrangler deploy -> Cloudflare Workers Static Assets
+```
+
+评论审核 API 独立部署：
+
+```bash
+bun run deploy:comments-api
+```
+
+生成单篇文章的朗读音频：
+
+```bash
+bun run generate:post-audio -- <slug> --dry-run
+bun run generate:post-audio -- <slug> --write-frontmatter
+```
+
+第一版音频地址直接写入文章 frontmatter，不需要额外数据库：
+
+```yaml
+audio:
+  src: "/static/audio/blog/example.mp3"
+  provider: "Cloudflare Workers AI"
+  voice: "zh-CN-XiaoxiaoNeural"
+```
+
+推荐保持两个部署边界：
+
+- 主站：`chenchangchao-cfpages`
+- 评论 API：`chenchangchao-comments-api`
+
+不要同时启用 Cloudflare Dashboard 的主站 Git 构建和 GitHub Actions 部署，避免两个构建系统互相覆盖。
+
+## 运维记录
+
+详细部署、排障与踩坑记录见：
+
+- [DevOpsLog.md](./DevOpsLog.md)
+
+其中包括：
+
+- Supabase 点赞与 public env 构建期注入
+- Cloudflare Workers Static Assets 部署
+- GitHub Actions 与 Cloudflare 双构建冲突排查
+- Supabase 用户评论管理与独立 Worker API 部署
+
+## 参考
+
+- [Next.js](https://nextjs.org/)
+- [Tailwind CSS](https://tailwindcss.com/)
+- [shadcn/ui](https://ui.shadcn.com/)
+- [Supabase](https://supabase.com/)
+- [Cloudflare Workers](https://developers.cloudflare.com/workers/)

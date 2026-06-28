@@ -12,6 +12,7 @@
     "check:supabase": "node scripts/check-supabase-env.mjs",
     "assert:public-env": "node scripts/assert-public-env-inlined.mjs",
     "deploy:comments-api": "bunx wrangler deploy --config workers/comments-api/wrangler.toml",
+    "generate:post-audio": "node scripts/generate-post-audio.mjs",
     "lint": "eslint"
   },
   "dependencies": {

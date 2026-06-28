@@ -8,6 +8,7 @@ import { ArrowLeft, Calendar, ChevronLeft, ChevronRight, History, Tag } from "lu
 import { Badge } from "@/components/ui/badge"
 import { ArticleActions } from "@/components/article-actions"
 import { CommentSection } from "@/components/comment-section"
+import { ArticleAudioPlayer, type ArticleAudio } from "@/components/article-audio-player"
 
 type BlogPostFrontmatter = {
   title?: string
@@ -16,6 +17,7 @@ type BlogPostFrontmatter = {
   date?: string
   created_at?: string
   updated_at?: string
+  audio?: ArticleAudio
 }
 
 type HeadingItem = {
@@ -36,6 +38,23 @@ function getStringValue(value: unknown) {
   return typeof value === "string" ? value : undefined
 }
 
+function normalizeAudioFrontmatter(value: unknown): ArticleAudio | undefined {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return undefined
+
+  const audio = value as Record<string, unknown>
+  const src = getStringValue(audio.src)
+
+  if (!src) return undefined
+
+  return {
+    src,
+    title: getStringValue(audio.title),
+    duration: getStringValue(audio.duration),
+    provider: getStringValue(audio.provider),
+    voice: getStringValue(audio.voice),
+  }
+}
+
 function normalizeFrontmatter(data: Record<string, unknown>): BlogPostFrontmatter {
   return {
     title: getStringValue(data.title),
@@ -44,6 +63,7 @@ function normalizeFrontmatter(data: Record<string, unknown>): BlogPostFrontmatte
     date: getStringValue(data.date),
     created_at: getStringValue(data.created_at),
     updated_at: getStringValue(data.updated_at),
+    audio: normalizeAudioFrontmatter(data.audio),
   }
 }
 
@@ -221,6 +241,10 @@ export default async function BlogPostPage({
               </p>
             )}
           </div>
+
+          {frontmatter.audio && (
+            <ArticleAudioPlayer audio={frontmatter.audio} articleTitle={title} />
+          )}
 
           <div className="overflow-hidden rounded-3xl border border-border/40 bg-card/60 p-6 shadow-sm shadow-border/10 backdrop-blur supports-backdrop-filter:bg-card/30">
             <div className="prose dark:prose-invert prose-blue max-w-none prose-h2:text-center prose-h3:text-center prose-headings:scroll-mt-28 prose-pre:bg-muted prose-pre:border prose-pre:border-border/60">

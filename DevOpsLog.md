@@ -470,3 +470,580 @@ git push origin main
 - `wrangler deploy` 失败多数是 Cloudflare token/account 配置问题，而不是 Next 构建问题。
 - 移动端 UI 不要让组件默认隐藏，除非产品上确实有这个意图。
 - 生产环境只保留一条可信部署链路，避免 Cloudflare 内置构建和 GitHub Actions 相互覆盖。
+
+# 静态博客 DevOps 记录：Supabase 用户评论管理与 Cloudflare Workers 部署
+
+本文记录在静态博客中增加匿名评论、评论审核后台，以及独立 Cloudflare Worker API 的部署过程。这个功能和点赞不同：点赞可以直接用浏览器调用 Supabase public RPC，而评论审核涉及管理员权限和 `service_role` key，必须放到服务端边缘函数里处理。
+
+## 1. 最终架构
+
+```mermaid
+flowchart TD
+  A["访客打开博客文章"] --> B["Next.js 静态页面"]
+  B --> C["评论组件 CommentSection"]
+  C --> D["Supabase public client"]
+  D --> E["post_comments 插入 pending 评论"]
+  E --> F["Supabase RLS"]
+
+  G["管理员打开 /admin/comments"] --> H["评论审核页面"]
+  H --> I["comments-api.chenchangchao.com"]
+  I --> J["Cloudflare Worker: chenchangchao-comments-api"]
+  J --> K["Supabase service_role key"]
+  K --> L["读取/审核/隐藏/删除 post_comments"]
+```
+
+关键原则：
+
+- 主站仍然是静态导出，部署到 `chenchangchao-cfpages`。
+- 评论提交使用 Supabase anon key + RLS，只允许进入待审核队列。
+- 评论审核使用独立 Worker API，不走 Next.js API Routes，因为 `output: "export"` 没有 Next 服务端运行时。
+- `SUPABASE_SERVICE_ROLE_KEY` 只放在 Cloudflare Worker Secret 中，不能进入前端包。
+- 管理页面 `/admin/comments` 是静态页面，管理员 Token 只保存在当前浏览器 `localStorage`。
+
+## 2. Supabase 表设计
+
+评论表使用 `post_comments`，核心字段：
+
+```txt
+id
+post_slug
+author_name
+author_email
+content
+status
+created_at
+updated_at
+user_agent
+```
+
+状态设计：
+
+```txt
+pending   待审核
+approved  已通过
+hidden    已隐藏
+spam      垃圾评论
+```
+
+前台文章页只展示：
+
+```txt
+status = approved
+```
+
+新评论提交后默认进入：
+
+```txt
+status = pending
+```
+
+这样可以避免用户评论提交后立刻公开，给站点留出人工审核空间。
+
+## 3. 为什么评论审核需要独立 Worker
+
+这次项目是 Next.js 静态导出：
+
+```ts
+output: "export"
+```
+
+这意味着线上没有：
+
+- Next.js API Routes
+- Route Handlers
+- Server Actions
+- Node.js 服务端运行时
+
+所以如果要做管理员审核，不能把 `service_role` key 放到 Next.js 前端，也不能依赖 `/api/*`。正确做法是单独部署一个 Cloudflare Worker：
+
+```txt
+chenchangchao-comments-api
+```
+
+Worker 负责：
+
+- 校验 `Authorization: Bearer <ADMIN_TOKEN>`
+- 使用 `SUPABASE_SERVICE_ROLE_KEY` 调 Supabase REST API
+- 查询评论列表
+- 修改评论状态
+- 删除评论
+
+## 4. Worker 配置
+
+评论 API 的配置文件：
+
+```bash
+workers/comments-api/wrangler.toml
+```
+
+核心配置：
+
+```toml
+name = "chenchangchao-comments-api"
+main = "src/index.ts"
+compatibility_date = "2026-06-09"
+
+[vars]
+ALLOWED_ORIGIN = "https://chenchangchao.com"
+SUPABASE_URL = "https://qfxwgtwssapfznhvctnf.supabase.co"
+```
+
+`SUPABASE_URL` 不是敏感信息，可以放在 `wrangler.toml` 中。
+
+敏感信息必须使用 Worker Secret：
+
+```bash
+bunx wrangler secret put SUPABASE_SERVICE_ROLE_KEY --config workers/comments-api/wrangler.toml
+bunx wrangler secret put ADMIN_TOKEN --config workers/comments-api/wrangler.toml
+```
+
+`ADMIN_TOKEN` 可以用下面命令生成：
+
+```bash
+openssl rand -base64 32
+```
+
+注意：执行 `wrangler secret put` 时，如果提示：
+
+```txt
+? Enter a secret value:
+```
+
+直接粘贴密钥并回车即可。终端通常不会显示输入内容，这是正常的。
+
+## 5. Worker 部署
+
+部署命令：
+
+```bash
+bunx wrangler deploy --config workers/comments-api/wrangler.toml
+```
+
+部署成功输出类似：
+
+```txt
+Uploaded chenchangchao-comments-api
+Deployed chenchangchao-comments-api triggers
+https://chenchangchao-comments-api.<account>.workers.dev
+Current Version ID: ...
+```
+
+曾出现两个 warning：
+
+```txt
+Because 'workers_dev' is not in your Wrangler file, it will be enabled for this deployment by default.
+Because your 'workers.dev' route is enabled and your 'preview_urls' setting is not in your Wrangler file, Preview URLs will be enabled for this deployment by default.
+```
+
+这不影响功能，只是说明 Worker 默认还暴露 `*.workers.dev` 和 Preview URL。后续如果只想暴露自定义域名，可以在 `wrangler.toml` 增加：
+
+```toml
+workers_dev = false
+preview_urls = false
+```
+
+## 6. 绑定自定义域名
+
+目标域名：
+
+```txt
+comments-api.chenchangchao.com
+```
+
+Cloudflare Dashboard 操作路径：
+
+1. 进入 `Workers & Pages`
+2. 打开 Worker：`chenchangchao-comments-api`
+3. 进入 `Domains`
+4. 点击 `Add Domain`
+5. 输入 `comments-api.chenchangchao.com`
+6. 保存
+
+绑定后，Cloudflare 会自动处理 DNS 与证书。
+
+测试命令：
+
+```bash
+curl https://comments-api.chenchangchao.com/comments
+```
+
+如果返回：
+
+```json
+{"error":"Unauthorized"}
+```
+
+这不是失败，而是说明：
+
+- 自定义域名已经打到 Worker。
+- Worker 正常运行。
+- 鉴权逻辑生效。
+- 请求没有带 `ADMIN_TOKEN`，所以被拒绝。
+
+带 Token 测试：
+
+```bash
+curl "https://comments-api.chenchangchao.com/comments?status=pending" \
+  -H "Authorization: Bearer <ADMIN_TOKEN>"
+```
+
+如果返回：
+
+```json
+[]
+```
+
+说明 API、域名、Worker Secret、Supabase 连接都已经正常。
+
+## 7. 管理后台页面
+
+管理后台地址：
+
+```txt
+https://chenchangchao.com/admin/comments
+```
+
+功能：
+
+- 输入管理员 Token
+- 按状态加载评论
+- 审核通过
+- 隐藏评论
+- 标记垃圾
+- 删除评论
+
+Token 只保存在当前浏览器：
+
+```txt
+localStorage
+```
+
+不会写入站点代码，也不会提交到 Git。
+
+## 8. `/admin/comments` 线上 404 排查
+
+评论 API 部署完成后，曾出现：
+
+```txt
+https://comments-api.chenchangchao.com/comments
+=> {"error":"Unauthorized"}
+```
+
+以及带 Token：
+
+```txt
+=> []
+```
+
+这说明 API 已经正常。但打开：
+
+```txt
+https://chenchangchao.com/admin/comments
+```
+
+仍然返回 404。
+
+最终原因不是 Cloudflare Worker API，也不是自定义域名，而是主站静态页面代码还没有提交到 GitHub。
+
+本地状态显示：
+
+```txt
+?? src/app/admin/comments/page.tsx
+?? src/components/comment-section.tsx
+?? src/lib/comments.ts
+?? workers/
+```
+
+也就是说：
+
+- 本地有 `/admin/comments` 页面。
+- `bun run build` 本地可以生成该路由。
+- 但这些文件还没有进入 Git 提交。
+- GitHub Actions 部署的是远程 `main` 上的旧版本。
+- 线上主站自然找不到 `/admin/comments`。
+
+本地验证：
+
+```bash
+bun run build
+```
+
+构建路由中出现：
+
+```txt
+○ /admin/comments
+```
+
+随后只提交评论相关文件，避免把图片优化、文章草稿等无关改动混入：
+
+```bash
+git add package.json \
+  'src/app/blog/[slug]/page.tsx' \
+  src/app/admin/comments/page.tsx \
+  src/components/comment-section.tsx \
+  src/lib/comments.ts \
+  workers/comments-api/src/index.ts \
+  workers/comments-api/wrangler.toml
+
+git commit -m "Add comment moderation workflow"
+git push origin main
+```
+
+GitHub Actions 部署完成后，`/admin/comments` 恢复正常。
+
+## 9. 与之前 Cloudflare/GitHub 双构建冲突的关系
+
+这次新增了一个 Cloudflare Worker，但它和之前的“双构建冲突”不是一回事。
+
+之前的问题是同一个主站 Worker：
+
+```txt
+chenchangchao-cfpages
+```
+
+同时被两套系统部署：
+
+1. GitHub Actions + Wrangler
+2. Cloudflare Dashboard 连接 Git 仓库后的内置构建
+
+两套系统会互相覆盖，导致最后上线的不一定是配置正确的版本。
+
+这次评论 API 是另一个 Worker：
+
+```txt
+chenchangchao-comments-api
+```
+
+它的职责不同：
+
+- `chenchangchao-cfpages`：主站静态资源，仍由 GitHub Actions 部署。
+- `chenchangchao-comments-api`：评论审核 API，独立 Worker，可以手动用 Wrangler 部署。
+
+所以不需要为了评论 API 停掉 GitHub Actions，也不要重新开启主站的 Cloudflare 内置 Git 构建。
+
+推荐保持：
+
+```txt
+主站：GitHub Actions -> wrangler deploy -> chenchangchao-cfpages
+评论 API：bunx wrangler deploy --config workers/comments-api/wrangler.toml -> chenchangchao-comments-api
+```
+
+只要两个 Worker 名称不同，就不会互相覆盖。
+
+## 10. 常用命令
+
+部署评论 API：
+
+```bash
+bun run deploy:comments-api
+```
+
+等价于：
+
+```bash
+bunx wrangler deploy --config workers/comments-api/wrangler.toml
+```
+
+设置 Supabase service role key：
+
+```bash
+bunx wrangler secret put SUPABASE_SERVICE_ROLE_KEY --config workers/comments-api/wrangler.toml
+```
+
+设置管理员 Token：
+
+```bash
+bunx wrangler secret put ADMIN_TOKEN --config workers/comments-api/wrangler.toml
+```
+
+测试未鉴权请求：
+
+```bash
+curl https://comments-api.chenchangchao.com/comments
+```
+
+预期：
+
+```json
+{"error":"Unauthorized"}
+```
+
+测试已鉴权请求：
+
+```bash
+curl "https://comments-api.chenchangchao.com/comments?status=pending" \
+  -H "Authorization: Bearer <ADMIN_TOKEN>"
+```
+
+预期：
+
+```json
+[]
+```
+
+构建主站并确认管理页存在：
+
+```bash
+bun run build
+```
+
+构建输出中应包含：
+
+```txt
+○ /admin/comments
+```
+
+## 11. 经验总结
+
+- 静态博客可以做评论，但审核能力必须通过独立服务端能力承载。
+- 匿名评论适合个人站点的轻量互动，先审核再展示比直接公开更稳。
+- `service_role` key 只能放在服务端环境，例如 Cloudflare Worker Secret。
+- `Unauthorized` 不一定是坏事；对于受保护 API，它通常表示路由和鉴权都已经跑起来了。
+- 自定义域名返回 `Unauthorized`，比 DNS 错误、404、SSL 错误都更接近成功。
+- API 成功不代表主站页面已上线；主站页面仍然要提交到 GitHub 并等待 GitHub Actions 部署。
+- 本地 `bun run build` 可以确认静态路由是否生成，但线上是否存在取决于远程 `main` 是否包含这些文件。
+- 评论 API 和主站是两个 Worker，名称不同就不会发生部署覆盖。
+- 不要重新启用主站 Cloudflare 内置 Git 构建，避免再次和 GitHub Actions 冲突。
+
+## 12. README 清理记录
+
+评论系统部署完成后，曾发现 `README.md` 中混入了大量个人终端流水账与临时调试记录，包括：
+
+- Wrangler OAuth 登录 URL。
+- 本机终端用户名与机器名。
+- 一次性 `state`、`code_challenge` 等 OAuth 参数。
+- 评论 Worker secret 配置过程的完整命令输出。
+- 早期项目设想、旧技术栈和已经不用的脚手架命令。
+
+这些内容虽然没有直接暴露真实 secret 值，但不适合出现在公开仓库 README 中。处理原则：
+
+- `README.md` 只保留项目介绍、技术栈、本地开发、部署入口和安全边界。
+- 具体排障过程、部署流水、踩坑记录放入 `DevOpsLog.md`。
+- 真实密钥、连接串、Token、OAuth 临时链接和完整终端登录输出不进入仓库。
+- 命令示例使用占位符，例如 `<ADMIN_TOKEN>`，避免复制真实值。
+
+这次清理后，README 变成公开项目入口文档；DevOpsLog 继续承担运维备忘录职责。
+
+# 静态博客 DevOps 记录：AI 音频朗读方案
+
+本文记录为 `src/app/blog/[slug]` 下的 Markdown 博客增加类似公众号「朗读」能力的方案设计。当前采用预生成音频文件的路线，避免让静态站点在用户访问时实时调用 TTS 服务。
+
+## 1. 方案选择
+
+最终选择：
+
+```txt
+文章 Markdown -> 构建/管理时提取正文 -> Cloudflare Workers AI TTS -> mp3 文件 -> 文章 frontmatter -> 静态播放器
+```
+
+不选择实时生成的原因：
+
+- 主站是 `output: "export"` 静态导出，没有 Next.js 服务端运行时。
+- 实时 TTS 需要保护 API key，不能放在浏览器前端。
+- 用户每次点击都实时生成会增加延迟和成本。
+- 文章内容变更频率低，预生成音频更适合个人博客。
+
+## 2. 第一版数据模型
+
+第一版不新增数据库，只在文章 frontmatter 中记录音频信息：
+
+```yaml
+audio:
+  src: "/static/audio/blog/example.mp3"
+  provider: "Cloudflare Workers AI"
+  voice: "zh-CN-XiaoxiaoNeural"
+```
+
+文章页构建时读取 `audio.src`，如果存在就展示播放器；如果不存在，不影响原文章渲染。
+
+## 3. 生成脚本
+
+脚本入口：
+
+```bash
+scripts/generate-post-audio.mjs
+```
+
+package script：
+
+```bash
+bun run generate:post-audio -- <slug> --dry-run
+bun run generate:post-audio -- <slug> --write-frontmatter
+```
+
+脚本职责：
+
+- 读取 `src/app/blog/[slug]/<slug>.md`
+- 使用 `gray-matter` 解析 frontmatter
+- 去除 Markdown 语法，提取适合朗读的纯文本
+- 调用 Cloudflare Workers AI REST API 生成音频
+- 默认写入 `public/static/audio/blog/<slug>.mp3`
+- 可选把音频地址写回文章 frontmatter
+
+## 4. 环境变量
+
+生成音频时需要本地 shell 环境变量：
+
+```bash
+CLOUDFLARE_ACCOUNT_ID
+CLOUDFLARE_API_TOKEN
+```
+
+可选变量：
+
+```bash
+CLOUDFLARE_TTS_MODEL
+CLOUDFLARE_TTS_VOICE
+CLOUDFLARE_TTS_LANG
+CLOUDFLARE_TTS_MAX_CHARS
+```
+
+这些变量只用于本地生成脚本，不进入浏览器，也不需要写入主站前端环境变量。
+
+## 5. 存储策略
+
+当前脚本默认输出到：
+
+```txt
+public/static/audio/blog/
+```
+
+这是最简单的第一版，适合少量文章验证播放器和音质。
+
+长期更推荐：
+
+```txt
+Cloudflare R2 bucket -> audio.chenchangchao.com -> frontmatter audio.src
+```
+
+原因：
+
+- 音频文件不会撑大 Git 仓库。
+- R2 有免费额度，个人站点通常够用。
+- 静态页面只引用公开音频 URL，不需要运行时服务。
+
+## 6. 与现有部署的关系
+
+AI 音频朗读不改变现有部署边界：
+
+```txt
+主站：GitHub Actions -> chenchangchao-cfpages
+评论 API：Wrangler -> chenchangchao-comments-api
+音频生成：本地脚本或后续独立 Worker
+音频存储：public/static/audio 或 Cloudflare R2
+```
+
+注意：
+
+- 不要把 Cloudflare API token 提交到仓库。
+- 不要把 TTS 生成改成浏览器直接调用。
+- 如果将音频文件放入 `public/static/audio`，它们会被 Git 跟踪，需要控制文件体积。
+- 如果后续文章音频很多，应迁移到 R2。
+
+## 7. 后续优化方向
+
+- 支持长文章自动分段生成并拼接。
+- 支持 R2 自动上传。
+- 支持 `/admin/audio` 页面选择文章后一键生成音频。
+- 支持按文章标题、摘要和正文生成更自然的播客式开场。
+- 支持多音色配置，例如男声、女声、新闻播报、温和叙述。
