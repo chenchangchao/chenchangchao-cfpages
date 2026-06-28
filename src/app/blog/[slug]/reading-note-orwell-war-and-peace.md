@@ -1,9 +1,13 @@
 ---
 title: 笔记｜战争的真相与《孙子兵法》的慎战之道
-created_at: 2026-01-15
-updated_at: 2026-06-27
+created_at: 2026-01-15T00:00:00.000Z
+updated_at: 2026-06-27T00:00:00.000Z
 description: 从一位百岁老人的亲历记忆，结合《孙子兵法》的慎战哲学，驳斥互联网上轻言战争的狂热情绪。
 category: 阅读笔记
+audio:
+  src: 'https://audio.chenchangchao.com/blog/reading-note-orwell-war-and-peace.mp3'
+  provider: Edge-TTS
+  voice: zh-CN-XiaoxiaoNeural
 ---
 ## 1. 真实历史的残酷切片
 

@@ -1,9 +1,13 @@
 ---
-title: "开车那点事儿：方向盘后的心流与掌控"
-created_at: "2025-07-15"
-updated_at: "2026-06-21"
-description: "从天时地利到人生航向，聊聊在现代高效节奏中，纯粹驾驶带给我的边界感与心流体验。本文内容使用过AI润色，但是主要内容本人控制输出的。"
-category: "生活与随笔"
+title: 开车那点事儿：方向盘后的心流与掌控
+created_at: '2025-07-15'
+updated_at: '2026-06-21'
+description: 从天时地利到人生航向，聊聊在现代高效节奏中，纯粹驾驶带给我的边界感与心流体验。本文内容使用过AI润色，但是主要内容本人控制输出的。
+category: 生活与随笔
+audio:
+  src: 'https://audio.chenchangchao.com/blog/essay-driving-mindfulness.mp3'
+  provider: Edge-TTS
+  voice: zh-CN-XiaoxiaoNeural
 ---
 
 要想干成一件事，离不开天时、地利、人和的绝佳配合。仔细想来，开车亦是如此。在这方寸之间的驾驶座上，藏着一个人面对世界的态度。

@@ -1,9 +1,15 @@
 ---
-title: "笔记｜孔子｜孔子家语"
-created_at: "2025-07-15"
-updated_at: "2026-06-17"
-description: "这本书自宋代以来有很多争议，很多学者认为是伪作，但是即使真的是伪作，相比论语的微言大义只言片语，这本书内容情节更丰富，故事更生动具体，而且蕴含着丰富的哲理和人生智慧。"
-category: "阅读笔记"
+title: 笔记｜孔子｜孔子家语
+created_at: '2025-07-15'
+updated_at: '2026-06-17'
+description: >-
+  这本书自宋代以来有很多争议，很多学者认为是伪作，但是即使真的是伪作，相比论语的微言大义只言片语，这本书内容情节更丰富，故事更生动具体，而且蕴含着丰富的哲理和人生智慧。
+category: 阅读笔记
+audio:
+  src: >-
+    https://audio.chenchangchao.com/blog/reading-note-confucius-family-sayings.mp3
+  provider: Edge-TTS
+  voice: zh-CN-XiaoxiaoNeural
 ---
 ## 在厄第二十---芝兰生于深林，不以无人而不芳
 

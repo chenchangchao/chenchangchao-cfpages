@@ -1,9 +1,15 @@
 ---
-title: "我从斗地主中学到的：两万局牌里的不确定性与人生序章"
-created_at: "2025-12-15"
-updated_at: "2026-06-13"
-description: "不知不觉打完了近两万局斗地主，胜率定格在 57% 左右。在这场看似消磨时间的博弈里，我看到的是人生的算法与倒影。本文内容经过AI润色，主要内容是我来控制输出的。"
-category: "生活与随笔"
+title: 我从斗地主中学到的：两万局牌里的不确定性与人生序章
+created_at: '2025-12-15'
+updated_at: '2026-06-13'
+description: >-
+  不知不觉打完了近两万局斗地主，胜率定格在 57%
+  左右。在这场看似消磨时间的博弈里，我看到的是人生的算法与倒影。本文内容经过AI润色，主要内容是我来控制输出的。
+category: 生活与随笔
+audio:
+  src: 'https://audio.chenchangchao.com/blog/essay-landlord-game.mp3'
+  provider: Edge-TTS
+  voice: zh-CN-XiaoxiaoNeural
 ---
 
 <figure class="my-8 flex flex-col items-center">

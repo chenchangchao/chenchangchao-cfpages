@@ -4,10 +4,9 @@ created_at: '2026-06-27'
 description: 本文内容来自知乎，探讨了高管的时间分配真相，并结合《韩非子》的管理哲学进行了深度延展。
 category: 阅读笔记
 audio:
-  src: /static/audio/blog/reading-note-time-management.wav
-  provider: Cloudflare Workers AI
-  voice: zh
-  model: '@cf/myshell-ai/melotts'
+  src: 'https://audio.chenchangchao.com/blog/reading-note-time-management.mp3'
+  provider: Edge-TTS
+  voice: zh-CN-XiaoxiaoNeural
 ---
 
 > “这个杯子我亲自参与的就开了15次会”，请从这句话本身来推测其真实性，并给出理由？

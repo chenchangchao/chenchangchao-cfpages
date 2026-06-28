@@ -1,8 +1,12 @@
 ---
-title: "父亲节随笔"
-created_at: "2026-06-21"
-description: "父亲节随笔，本文内容不包含任何AI生成的内容。"
-category: "生活与随笔"
+title: 父亲节随笔
+created_at: '2026-06-21'
+description: 父亲节随笔，本文内容不包含任何AI生成的内容。
+category: 生活与随笔
+audio:
+  src: 'https://audio.chenchangchao.com/blog/essay-father-day-2026.mp3'
+  provider: Edge-TTS
+  voice: zh-CN-XiaoxiaoNeural
 ---
 
 今天是父亲节，晚上8点多给我把打微信视频电话，我爸刚躺下准备睡觉，被我吵醒了，看到他苍老的面孔，我忍不住流下了眼泪。

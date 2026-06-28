@@ -1,9 +1,13 @@
 ---
-title: "回忆我的前同事吴傲"
-created_at: "2025-07-15"
-updated_at: "2026-06-12"
-description: "关于我的前同事吴傲的几件小事，本文内容不包含任何AI生成的内容。"
-category: "生活与随笔"
+title: 回忆我的前同事吴傲
+created_at: '2025-07-15'
+updated_at: '2026-06-12'
+description: 关于我的前同事吴傲的几件小事，本文内容不包含任何AI生成的内容。
+category: 生活与随笔
+audio:
+  src: 'https://audio.chenchangchao.com/blog/essay-former-colleague-wu-ao.mp3'
+  provider: Edge-TTS
+  voice: zh-CN-XiaoxiaoNeural
 ---
 
 ## 前言

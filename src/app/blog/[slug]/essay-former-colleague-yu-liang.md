@@ -1,9 +1,13 @@
 ---
-title: "回忆我的前同事余亮"
-created_at: "2026-06-22"
-updated_at: "2026-06-24"
-description: "关于我的前同事余亮的几件小事，本文内容经过AI润色，主要内容是我来控制输出的。"
-category: "生活与随笔"
+title: 回忆我的前同事余亮
+created_at: '2026-06-22'
+updated_at: '2026-06-24'
+description: 关于我的前同事余亮的几件小事，本文内容经过AI润色，主要内容是我来控制输出的。
+category: 生活与随笔
+audio:
+  src: 'https://audio.chenchangchao.com/blog/essay-former-colleague-yu-liang.mp3'
+  provider: Edge-TTS
+  voice: zh-CN-XiaoxiaoNeural
 ---
 
 ## 前言

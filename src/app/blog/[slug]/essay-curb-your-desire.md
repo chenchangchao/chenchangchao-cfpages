@@ -1,8 +1,13 @@
 ---
-title: "克制你的野心"
-created_at: "2026-06-19"
-description: "在网球巨星的取舍、网红企业的兴衰与普通人的创业执念中，我们看到一个残酷的真相：方向比努力更重要。本文探讨如何在狂热与焦虑中保持清醒，学会克制野心，做时间的长期主义者。本文内容使用过AI润色，但是主要内容本人控制输出的。"
-category: "生活与随笔"
+title: 克制你的野心
+created_at: '2026-06-19'
+description: >-
+  在网球巨星的取舍、网红企业的兴衰与普通人的创业执念中，我们看到一个残酷的真相：方向比努力更重要。本文探讨如何在狂热与焦虑中保持清醒，学会克制野心，做时间的长期主义者。本文内容使用过AI润色，但是主要内容本人控制输出的。
+category: 生活与随笔
+audio:
+  src: 'https://audio.chenchangchao.com/blog/essay-curb-your-desire.mp3'
+  provider: Edge-TTS
+  voice: zh-CN-XiaoxiaoNeural
 ---
 <figure class="my-8 flex flex-col items-center">
   <img

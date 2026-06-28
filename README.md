@@ -40,6 +40,8 @@ workers/
 public/
   search-index.json  # 构建期生成的搜索索引
   static/images/     # 图片与视频资源
+.cache/
+  audio/blog/         # 本地临时生成的朗读音频，不提交仓库
 scripts/
   generate-search-index.mjs
   generate-post-audio.mjs
@@ -98,6 +100,16 @@ bunx wrangler secret put ADMIN_TOKEN --config workers/comments-api/wrangler.toml
 - `SUPABASE_SERVICE_ROLE_KEY` 和 `ADMIN_TOKEN` 只能作为 Cloudflare Worker Secret 保存。
 - 不要把任何真实密钥、连接串、OAuth 回调 URL 或终端流水账提交到仓库。
 
+如果使用 Cloudflare R2 存放文章朗读音频，本机 shell 或 CI 中还需要配置：
+
+```bash
+R2_AUDIO_BUCKET=
+R2_AUDIO_PUBLIC_URL=
+R2_AUDIO_PREFIX=blog
+```
+
+其中 `R2_AUDIO_PUBLIC_URL` 建议使用 R2 自定义域名，例如 `https://audio.chenchangchao.com`。
+
 ## 部署
 
 主站通过 GitHub Actions 部署：
@@ -116,17 +128,41 @@ bun run deploy:comments-api
 
 ```bash
 bun run generate:post-audio -- <slug> --dry-run
-bun run generate:post-audio -- <slug> --write-frontmatter
+bun run generate:post-audio -- <slug> --force
 ```
 
-第一版音频地址直接写入文章 frontmatter，不需要额外数据库：
+批量刷新所有过期音频：
+
+```bash
+bun run generate:post-audio:all
+```
+
+生产环境推荐把音频上传到 Cloudflare R2，避免 `public/static/audio` 撑大 Git 仓库：
+
+```bash
+export R2_AUDIO_BUCKET=audiobucket
+export R2_AUDIO_PUBLIC_URL=https://audio.chenchangchao.com
+bun run generate:post-audio:r2:all -- --force
+```
+
+脚本会生成本地临时音频、上传 R2，并把文章 frontmatter 写成远程地址，不需要额外数据库：
 
 ```yaml
 audio:
-  src: "/static/audio/blog/example.mp3"
-  provider: "Cloudflare Workers AI"
+  src: "https://audio.chenchangchao.com/blog/example.mp3"
+  provider: "Edge-TTS"
   voice: "zh-CN-XiaoxiaoNeural"
 ```
+
+`prebuild` 会自动尝试通过 R2 流水线刷新文章音频；如果构建环境没有安装 `edge-tts`，或没有配置 R2 环境变量，会跳过音频生成，避免阻塞 GitHub Actions。正式音频也可以通过 R2 命令显式刷新后再提交 Markdown frontmatter。
+
+如果播放器提示没有可用音频源，先检查 R2 公网 URL：
+
+```bash
+curl -I https://audio.chenchangchao.com/blog/example.mp3
+```
+
+正常应返回 `200` 和 `content-type: audio/mpeg`。如果返回 `404 text/html`，通常是 R2 对象没有上传到远程 bucket，脚本上传命令需要使用 Wrangler 的 `--remote`。
 
 推荐保持两个部署边界：
 
@@ -147,6 +183,16 @@ audio:
 - Cloudflare Workers Static Assets 部署
 - GitHub Actions 与 Cloudflare 双构建冲突排查
 - Supabase 用户评论管理与独立 Worker API 部署
+- Edge TTS 文章朗读与 Cloudflare R2 音频存储
+
+## python3 venv
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+Fetch https://developers.cloudflare.com/agent-setup/prompt.md
+```
 
 ## 参考
 

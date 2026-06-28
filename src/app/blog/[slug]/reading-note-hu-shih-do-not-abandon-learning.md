@@ -1,9 +1,13 @@
 ---
-title: "笔记｜胡适｜不要放弃学问"
-created_at: "2025-07-15"
-description: "此文为1929年胡适给中国公学18级毕业生的赠言。“学问便是铸器的工具。抛弃了学问便是毁了自
-己。”隔着近一个世纪的岁月，这样的诤言仍直指人心，令人警醒。"
-category: "阅读笔记"
+title: 笔记｜胡适｜不要放弃学问
+created_at: '2025-07-15'
+description: 此文为1929年胡适给中国公学18级毕业生的赠言。“学问便是铸器的工具。抛弃了学问便是毁了自 己。”隔着近一个世纪的岁月，这样的诤言仍直指人心，令人警醒。
+category: 阅读笔记
+audio:
+  src: >-
+    https://audio.chenchangchao.com/blog/reading-note-hu-shih-do-not-abandon-learning.mp3
+  provider: Edge-TTS
+  voice: zh-CN-XiaoxiaoNeural
 ---
 <figure class="my-8 flex flex-col items-center">
   <img

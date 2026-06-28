@@ -5,7 +5,7 @@
   "scripts": {
     "predev": "node scripts/generate-search-index.mjs",
     "dev": "next dev",
-    "prebuild": "bun run optimize-images && node scripts/generate-search-index.mjs",
+    "prebuild": "bun run generate:post-audio:r2:all -- --skip-missing-edge --skip-missing-r2 && bun run optimize-images && node scripts/generate-search-index.mjs",
     "build": "next build",
     "start": "serve out",
     "optimize-images": "node scripts/optimize-images.mjs",
@@ -13,6 +13,9 @@
     "assert:public-env": "node scripts/assert-public-env-inlined.mjs",
     "deploy:comments-api": "bunx wrangler deploy --config workers/comments-api/wrangler.toml",
     "generate:post-audio": "node scripts/generate-post-audio.mjs",
+    "generate:post-audio:all": "node scripts/generate-post-audio.mjs --all",
+    "generate:post-audio:r2": "node scripts/generate-post-audio.mjs --upload-r2",
+    "generate:post-audio:r2:all": "node scripts/generate-post-audio.mjs --all --upload-r2",
     "lint": "eslint"
   },
   "dependencies": {

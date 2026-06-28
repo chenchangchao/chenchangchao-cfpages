@@ -1,8 +1,13 @@
 ---
-title: "笔记｜严锋｜不必读的书清单"
-created_at: "2026-02-15"
-description: ""
-category: "阅读笔记"
+title: 笔记｜严锋｜不必读的书清单
+created_at: '2026-02-15'
+description: ''
+category: 阅读笔记
+audio:
+  src: >-
+    https://audio.chenchangchao.com/blog/reading-note-yanfeng-not-need-reading.mp3
+  provider: Edge-TTS
+  voice: zh-CN-XiaoxiaoNeural
 ---
 
 > 如何评价复旦大学中文系教授严锋为我们开了一个「不必读」的书的清单？

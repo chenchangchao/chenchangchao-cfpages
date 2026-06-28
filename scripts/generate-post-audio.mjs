@@ -1,49 +1,59 @@
+import { spawnSync } from "node:child_process"
 import fs from "node:fs"
+import os from "node:os"
 import path from "node:path"
 import matter from "gray-matter"
 
 const rootDir = process.cwd()
 const postsDir = path.join(rootDir, "src/app/blog/[slug]")
 const defaultOutputDir = path.join(rootDir, "public/static/audio/blog")
-
-const defaultModel = "@cf/myshell-ai/melotts"
-const defaultLang = "zh"
-const defaultMaxChars = 8000
+const defaultR2OutputDir = path.join(rootDir, ".cache/audio/blog")
+const defaultVoice = "zh-CN-XiaoxiaoNeural"
+const defaultProvider = "Edge-TTS"
+const defaultR2Prefix = "blog"
 
 function printUsage() {
   console.log(`
 Usage:
   bun run generate:post-audio -- <slug> [options]
+  bun run generate:post-audio -- --all [options]
 
 Options:
-  --dry-run              Only print extracted text metadata.
-  --write-frontmatter    Write generated audio metadata back to the markdown file.
-  --out-dir <path>       Output directory. Default: public/static/audio/blog
-  --model <model>        Workers AI model. Default: ${defaultModel}
-  --voice <voice>        Voice/speaker name for models that support it.
-  --lang <lang>          Language passed to the model. Default: ${defaultLang}
-  --max-chars <number>   Refuse to generate if extracted text is longer. Default: ${defaultMaxChars}
+  --all                 Generate audio for every markdown post.
+  --dry-run             Print cleaned reading text without generating audio.
+  --force               Regenerate even when audio is newer than markdown.
+  --skip-missing-edge   Skip generation when edge-tts is not installed.
+  --skip-missing-r2     Skip R2 upload when R2 env is not configured.
+  --out-dir <path>      Output directory. Default: public/static/audio/blog
+  --voice <voice>       Edge TTS voice. Default: ${defaultVoice}
+  --upload-r2           Upload generated audio to Cloudflare R2.
+  --r2-bucket <bucket>  R2 bucket name. Default: R2_AUDIO_BUCKET env.
+  --r2-public-url <url> Public R2 origin. Default: R2_AUDIO_PUBLIC_URL env.
+  --r2-prefix <prefix>  R2 object key prefix. Default: ${defaultR2Prefix}
 
-Required env for generation:
-  CLOUDFLARE_ACCOUNT_ID
-  CLOUDFLARE_API_TOKEN
-
-Example:
+Examples:
   bun run generate:post-audio -- reading-note-time-management --dry-run
-  bun run generate:post-audio -- reading-note-time-management --write-frontmatter
+  bun run generate:post-audio -- reading-note-time-management --force
+  bun run generate:post-audio -- --all --skip-missing-edge
+  bun run generate:post-audio -- --all --upload-r2 --force
 `)
 }
 
 function parseArgs(argv) {
   const args = {
     slug: undefined,
+    all: false,
     dryRun: false,
-    writeFrontmatter: false,
+    force: false,
+    skipMissingEdge: false,
+    skipMissingR2: false,
     outDir: defaultOutputDir,
-    model: process.env.CLOUDFLARE_TTS_MODEL || defaultModel,
-    voice: process.env.CLOUDFLARE_TTS_VOICE || "",
-    lang: process.env.CLOUDFLARE_TTS_LANG || defaultLang,
-    maxChars: Number(process.env.CLOUDFLARE_TTS_MAX_CHARS || defaultMaxChars),
+    explicitOutDir: false,
+    voice: process.env.EDGE_TTS_VOICE || defaultVoice,
+    uploadR2: false,
+    r2Bucket: process.env.R2_AUDIO_BUCKET,
+    r2PublicUrl: process.env.R2_AUDIO_PUBLIC_URL,
+    r2Prefix: process.env.R2_AUDIO_PREFIX || defaultR2Prefix,
   }
 
   for (let index = 0; index < argv.length; index += 1) {
@@ -54,24 +64,34 @@ function parseArgs(argv) {
       continue
     }
 
+    if (arg === "--all") {
+      args.all = true
+      continue
+    }
+
     if (arg === "--dry-run") {
       args.dryRun = true
       continue
     }
 
-    if (arg === "--write-frontmatter") {
-      args.writeFrontmatter = true
+    if (arg === "--force") {
+      args.force = true
+      continue
+    }
+
+    if (arg === "--skip-missing-edge") {
+      args.skipMissingEdge = true
+      continue
+    }
+
+    if (arg === "--skip-missing-r2") {
+      args.skipMissingR2 = true
       continue
     }
 
     if (arg === "--out-dir") {
       args.outDir = path.resolve(rootDir, argv[index + 1] || "")
-      index += 1
-      continue
-    }
-
-    if (arg === "--model") {
-      args.model = argv[index + 1] || args.model
+      args.explicitOutDir = true
       index += 1
       continue
     }
@@ -82,14 +102,25 @@ function parseArgs(argv) {
       continue
     }
 
-    if (arg === "--lang") {
-      args.lang = argv[index + 1] || args.lang
+    if (arg === "--upload-r2") {
+      args.uploadR2 = true
+      continue
+    }
+
+    if (arg === "--r2-bucket") {
+      args.r2Bucket = argv[index + 1] || args.r2Bucket
       index += 1
       continue
     }
 
-    if (arg === "--max-chars") {
-      args.maxChars = Number(argv[index + 1] || args.maxChars)
+    if (arg === "--r2-public-url") {
+      args.r2PublicUrl = argv[index + 1] || args.r2PublicUrl
+      index += 1
+      continue
+    }
+
+    if (arg === "--r2-prefix") {
+      args.r2Prefix = argv[index + 1] || args.r2Prefix
       index += 1
       continue
     }
@@ -100,32 +131,29 @@ function parseArgs(argv) {
     }
   }
 
-  return args
-}
+  if (args.uploadR2 && !args.explicitOutDir) {
+    args.outDir = defaultR2OutputDir
+  }
 
-function stripMarkdown(markdown) {
-  return markdown
-    .replace(/```[\s\S]*?```/g, " ")
-    .replace(/`([^`]+)`/g, "$1")
-    .replace(/!\[[^\]]*]\([^)]*\)/g, " ")
-    .replace(/^>\s*(作者|链接|来源|著作权).*$\n?/gm, " ")
-    .replace(/^>\s*https?:\/\/\S+.*$\n?/gm, " ")
-    .replace(/^>\s*$/gm, " ")
-    .replace(/https?:\/\/\S+/g, " ")
-    .replace(/\[([^\]]+)]\([^)]*\)/g, "$1")
-    .replace(/<[^>]+>/g, " ")
-    .replace(/^#{1,6}\s+/gm, "")
-    .replace(/^>\s?/gm, "")
-    .replace(/^[\s>*+-]*[-*+]\s+/gm, "")
-    .replace(/^\s*\d+\.\s+/gm, "")
-    .replace(/[*_~#>|[\](){}]/g, " ")
-    .replace(/&nbsp;/g, " ")
-    .replace(/\s+/g, " ")
-    .trim()
+  return args
 }
 
 function getStringValue(value) {
   return typeof value === "string" ? value : undefined
+}
+
+function getMarkdownFiles() {
+  if (!fs.existsSync(postsDir)) return []
+
+  return fs
+    .readdirSync(postsDir)
+    .filter((file) => file.endsWith(".md"))
+    .map((file) => path.join(postsDir, file))
+    .sort((a, b) => a.localeCompare(b))
+}
+
+function getSlugFromFile(filePath) {
+  return path.basename(filePath, ".md")
 }
 
 function getPostFile(slug) {
@@ -138,208 +166,290 @@ function getPostFile(slug) {
   return postPath
 }
 
-function buildTextForSpeech(title, description, content) {
-  return [title, description, stripMarkdown(content)]
-    .filter(Boolean)
-    .join("\n\n")
-    .replace(/\s+\n/g, "\n")
+function stripMarkdownForSpeech(markdown) {
+  return markdown
+    .replace(/```[\s\S]*?```/g, " ")
+    .replace(/`([^`]+)`/g, "$1")
+    .replace(/!\[[^\]]*]\([^)]*\)/g, " ")
+    .replace(/<audio[\s\S]*?<\/audio>/gi, " ")
+    .replace(/<video[\s\S]*?<\/video>/gi, " ")
+    .replace(/<iframe[\s\S]*?<\/iframe>/gi, " ")
+    .replace(/^>?\s*(作者|链接|来源|著作权|原文链接|参考链接|视频链接|文档链接|图片来源)(?:\s*[:：].*)?$\n?/gm, " ")
+    .replace(/^>?\s*.*著作权.*$\n?/gm, " ")
+    .replace(/^>?\s*https?:\/\/\S+.*$\n?/gm, " ")
+    .replace(/https?:\/\/\S+/g, " ")
+    .replace(/\[([^\]]+)]\([^)]*\)/g, "$1")
+    .replace(/<[^>]+>/g, " ")
+    .replace(/^#{1,6}\s+/gm, "")
+    .replace(/^>\s?/gm, "")
+    .replace(/^[\s>*+-]*[-*+]\s+/gm, "")
+    .replace(/^\s*\d+\.\s+/gm, "")
+    .replace(/[*_~#>|[\](){}]/g, " ")
+    .replace(/[\uFE0E\uFE0F]/g, "")
+    .replace(/\p{Extended_Pictographic}/gu, " ")
+    .replace(/[📌💬🚀🔥⭐✅❌⚠️💡🎯📎]/gu, " ")
+    .replace(/&nbsp;/g, " ")
+    .replace(/[ \t]+\n/g, "\n")
+    .replace(/\n{3,}/g, "\n\n")
+    .replace(/[ \t]{2,}/g, " ")
     .trim()
 }
 
-function assertGenerationEnv() {
-  const accountId = process.env.CLOUDFLARE_ACCOUNT_ID
-  const apiToken = process.env.CLOUDFLARE_API_TOKEN
-
-  if (!accountId || !apiToken) {
-    throw new Error(
-      "Missing CLOUDFLARE_ACCOUNT_ID or CLOUDFLARE_API_TOKEN. Add them to your shell environment before generating audio."
-    )
-  }
-
-  return { accountId, apiToken }
+function buildTextForSpeech(content) {
+  return stripMarkdownForSpeech(content)
 }
 
-function getAudioBufferFromJson(payload) {
-  const audio = payload?.result?.audio || payload?.audio
-
-  if (typeof audio !== "string") return undefined
-
-  const base64 = audio.startsWith("data:")
-    ? audio.slice(audio.indexOf(",") + 1)
-    : audio
-
-  return Buffer.from(base64, "base64")
+function getAudioPath(outDir, slug) {
+  return path.join(outDir, `${slug}.mp3`)
 }
 
-function getAudioExtension(audioBuffer, contentType = "") {
-  const header = audioBuffer.subarray(0, 12).toString("ascii")
-  const lowerContentType = contentType.toLowerCase()
-
-  if (header.startsWith("RIFF") && header.includes("WAVE")) return ".wav"
-  if (audioBuffer.subarray(0, 3).toString("ascii") === "ID3") return ".mp3"
-  if (audioBuffer[0] === 0xff && (audioBuffer[1] & 0xe0) === 0xe0) return ".mp3"
-  if (lowerContentType.includes("mpeg") || lowerContentType.includes("mp3")) return ".mp3"
-  if (lowerContentType.includes("wav") || lowerContentType.includes("wave")) return ".wav"
-
-  return ".audio"
+function getPublicSrc(outputPath) {
+  return `/${path.relative(path.join(rootDir, "public"), outputPath).split(path.sep).join("/")}`
 }
 
-async function generateAudio({ accountId, apiToken, model, text, voice, lang }) {
-  const normalizedModel = model.startsWith("/") ? model.slice(1) : model
-  const endpoint = `https://api.cloudflare.com/client/v4/accounts/${accountId}/ai/run/${normalizedModel}`
-  console.log(`Workers AI model: ${normalizedModel}`)
-  const requestBody = buildWorkersAiTtsPayload({ model: normalizedModel, text, voice, lang })
-  console.log(`Workers AI payload: ${Object.keys(requestBody).join(", ")}`)
+function getR2Key({ r2Prefix }, slug) {
+  const prefix = (r2Prefix || "").replace(/^\/+|\/+$/g, "")
+  return [prefix, `${slug}.mp3`].filter(Boolean).join("/")
+}
 
-  const response = await fetch(endpoint, {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${apiToken}`,
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify(requestBody),
+function getR2PublicSrc(args, slug) {
+  const publicUrl = args.r2PublicUrl?.replace(/\/+$/g, "")
+  return `${publicUrl}/${getR2Key(args, slug)}`
+}
+
+function isAudioFresh({ filePath, outputPath, force }) {
+  if (force || !fs.existsSync(outputPath)) return false
+
+  const postMtime = fs.statSync(filePath).mtimeMs
+  const audioMtime = fs.statSync(outputPath).mtimeMs
+
+  return audioMtime >= postMtime
+}
+
+function assertEdgeTts({ skipMissingEdge }) {
+  const result = spawnSync("edge-tts", ["--version"], {
+    encoding: "utf8",
+    stdio: "pipe",
   })
 
-  const contentType = response.headers.get("content-type") || ""
+  if (result.status === 0) return true
 
-  if (!response.ok) {
-    const errorText = await response.text()
-    throw new Error(`Workers AI request failed: ${response.status} ${errorText}`)
+  const message = "edge-tts is not installed or not available in PATH. Install it with: pipx install edge-tts"
+
+  if (skipMissingEdge) {
+    console.warn(`⚠️  ${message}`)
+    console.warn("Skipping audio generation.")
+    return false
   }
 
-  if (contentType.includes("application/json")) {
-    const payload = await response.json()
-    const audioBuffer = getAudioBufferFromJson(payload)
+  throw new Error(message)
+}
 
-    if (!audioBuffer) {
-      throw new Error(`Workers AI JSON response did not include audio data: ${JSON.stringify(payload).slice(0, 500)}`)
-    }
+function assertR2Config(args) {
+  if (!args.uploadR2) return true
 
-    return {
-      buffer: audioBuffer,
-      extension: getAudioExtension(audioBuffer, contentType),
-      contentType,
-    }
+  const missing = []
+  if (!args.r2Bucket) missing.push("R2_AUDIO_BUCKET or --r2-bucket")
+  if (!args.r2PublicUrl) missing.push("R2_AUDIO_PUBLIC_URL or --r2-public-url")
+
+  if (missing.length === 0) return true
+
+  const message = `Missing R2 audio configuration: ${missing.join(", ")}.`
+
+  if (args.skipMissingR2) {
+    console.warn(`⚠️  ${message}`)
+    console.warn("Skipping R2 audio generation.")
+    return false
   }
 
-  const audioBuffer = Buffer.from(await response.arrayBuffer())
+  throw new Error(message)
+}
 
-  return {
-    buffer: audioBuffer,
-    extension: getAudioExtension(audioBuffer, contentType),
-    contentType,
+function generateWithEdgeTts({ text, outputPath, voice }) {
+  const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), "blog-tts-"))
+  const textPath = path.join(tempDir, "input.txt")
+
+  try {
+    fs.writeFileSync(textPath, text)
+    fs.mkdirSync(path.dirname(outputPath), { recursive: true })
+
+    const result = spawnSync(
+      "edge-tts",
+      ["--voice", voice, "--file", textPath, "--write-media", outputPath],
+      {
+        encoding: "utf8",
+        stdio: "pipe",
+      }
+    )
+
+    if (result.status !== 0) {
+      throw new Error(
+        [
+          "edge-tts failed.",
+          result.stdout?.trim(),
+          result.stderr?.trim(),
+        ]
+          .filter(Boolean)
+          .join("\n")
+      )
+    }
+  } finally {
+    fs.rmSync(tempDir, { recursive: true, force: true })
   }
 }
 
-function buildWorkersAiTtsPayload({ model, text, voice, lang }) {
-  if (model.includes("/melotts")) {
-    return {
-      prompt: text,
-      lang,
-    }
+function runWranglerR2Put({ bucket, key, filePath }) {
+  const objectPath = `${bucket}/${key}`
+  const wranglerArgs = [
+    "r2",
+    "object",
+    "put",
+    objectPath,
+    "--remote",
+    "--file",
+    filePath,
+    "--content-type",
+    "audio/mpeg",
+    "--cache-control",
+    "public, max-age=31536000, immutable",
+  ]
+
+  let result = spawnSync("wrangler", wranglerArgs, {
+    cwd: rootDir,
+    encoding: "utf8",
+    stdio: "pipe",
+  })
+
+  if (result.error?.code === "ENOENT") {
+    result = spawnSync("bunx", ["wrangler", ...wranglerArgs], {
+      cwd: rootDir,
+      encoding: "utf8",
+      stdio: "pipe",
+    })
   }
 
-  if (model.includes("/deepgram/")) {
-    return {
-      text,
-      speaker: voice || "angus",
-      encoding: "linear16",
-      container: "wav",
-    }
+  if (result.status !== 0) {
+    throw new Error(
+      [
+        `Wrangler R2 upload failed: ${objectPath}`,
+        result.stdout?.trim(),
+        result.stderr?.trim(),
+      ]
+        .filter(Boolean)
+        .join("\n")
+    )
   }
-
-  return voice
-    ? { text, prompt: text, voice, lang }
-    : { text, prompt: text, lang }
 }
 
-function writeFrontmatter({ filePath, source, data, audioSrc, model, voice }) {
+function writeAudioFrontmatter({ filePath, source, audioSrc, voice }) {
   const nextSource = matter.stringify(source.content, {
-    ...data,
+    ...source.data,
     audio: {
       src: audioSrc,
-      provider: "Cloudflare Workers AI",
+      provider: defaultProvider,
       voice,
-      model,
     },
   })
 
   fs.writeFileSync(filePath, nextSource)
 }
 
-async function main() {
+function processPost({ filePath, args }) {
+  const slug = getSlugFromFile(filePath)
+  const rawSource = fs.readFileSync(filePath, "utf8")
+  const source = matter(rawSource)
+  const title = getStringValue(source.data.title) || slug
+  const text = buildTextForSpeech(source.content)
+  const outputPath = getAudioPath(args.outDir, slug)
+  const audioSrc = args.uploadR2 ? getR2PublicSrc(args, slug) : getPublicSrc(outputPath)
+  const currentAudioSrc = getStringValue(source.data.audio?.src)
+  const currentVoice = getStringValue(source.data.audio?.voice)
+
+  console.log(`\nPost: ${slug}`)
+  console.log(`Title: ${title}`)
+  console.log(`Characters: ${text.length}`)
+
+  if (!text) {
+    console.log("Skipped: no readable content.")
+    return { skipped: true }
+  }
+
+  if (args.dryRun) {
+    console.log("\nPreview:")
+    console.log(text.slice(0, 1200))
+    return { skipped: true }
+  }
+
+  const audioFresh = isAudioFresh({ filePath, outputPath, force: args.force })
+
+  if (audioFresh && currentAudioSrc === audioSrc && currentVoice === args.voice) {
+    console.log(`Fresh: ${audioSrc}`)
+    return { skipped: true }
+  }
+
+  if (!audioFresh) {
+    generateWithEdgeTts({
+      text,
+      outputPath,
+      voice: args.voice,
+    })
+  }
+
+  if (args.uploadR2) {
+    const key = getR2Key(args, slug)
+    runWranglerR2Put({
+      bucket: args.r2Bucket,
+      key,
+      filePath: outputPath,
+    })
+    console.log(`Uploaded R2: ${args.r2Bucket}/${key}`)
+  }
+
+  writeAudioFrontmatter({
+    filePath,
+    source,
+    audioSrc,
+    voice: args.voice,
+  })
+
+  console.log(`Audio written: ${outputPath}`)
+  console.log(`Public src: ${audioSrc}`)
+  return { generated: true }
+}
+
+function main() {
   const args = parseArgs(process.argv.slice(2))
 
-  if (!args.slug) {
+  if (!args.all && !args.slug) {
     printUsage()
     process.exit(1)
   }
 
-  const filePath = getPostFile(args.slug)
-  const rawSource = fs.readFileSync(filePath, "utf8")
-  const source = matter(rawSource)
-  const title = getStringValue(source.data.title) || args.slug
-  const description = getStringValue(source.data.description) || ""
-  const text = buildTextForSpeech(title, description, source.content)
+  const files = args.all ? getMarkdownFiles() : [getPostFile(args.slug)]
 
-  console.log(`Post: ${args.slug}`)
-  console.log(`Title: ${title}`)
-  console.log(`Characters: ${text.length}`)
-
-  if (args.dryRun) {
-    console.log("\nPreview:")
-    console.log(text.slice(0, 800))
+  if (!args.dryRun && !assertR2Config(args)) {
     return
   }
 
-  if (!Number.isFinite(args.maxChars) || args.maxChars <= 0) {
-    throw new Error("--max-chars must be a positive number.")
+  if (!args.dryRun && !assertEdgeTts({ skipMissingEdge: args.skipMissingEdge })) {
+    return
   }
 
-  if (text.length > args.maxChars) {
-    throw new Error(
-      `Extracted text has ${text.length} characters, which is longer than --max-chars ${args.maxChars}. Split the article or increase the limit after confirming the model supports it.`
-    )
+  let generatedCount = 0
+  let skippedCount = 0
+
+  for (const filePath of files) {
+    const result = processPost({ filePath, args })
+    if (result.generated) generatedCount += 1
+    else skippedCount += 1
   }
 
-  const { accountId, apiToken } = assertGenerationEnv()
-  const generatedAudio = await generateAudio({
-    accountId,
-    apiToken,
-    model: args.model,
-    text,
-    voice: args.voice,
-    lang: args.lang,
-  })
-
-  fs.mkdirSync(args.outDir, { recursive: true })
-
-  const outputPath = path.join(args.outDir, `${args.slug}${generatedAudio.extension}`)
-  fs.writeFileSync(outputPath, generatedAudio.buffer)
-
-  const publicSrc = `/${path.relative(path.join(rootDir, "public"), outputPath).split(path.sep).join("/")}`
-
-  console.log(`Audio written: ${outputPath}`)
-  console.log(`Audio format: ${generatedAudio.extension.replace(".", "")}${generatedAudio.contentType ? ` (${generatedAudio.contentType})` : ""}`)
-  console.log(`Public src: ${publicSrc}`)
-
-  if (args.writeFrontmatter) {
-    writeFrontmatter({
-      filePath,
-      source,
-      data: source.data,
-      audioSrc: publicSrc,
-      model: args.model,
-      voice: args.voice || args.lang,
-    })
-    console.log(`Updated frontmatter: ${filePath}`)
-  } else {
-    console.log("\nAdd this to the post frontmatter:")
-    console.log(`audio:\n  src: "${publicSrc}"\n  provider: "Cloudflare Workers AI"\n  voice: "${args.voice || args.lang}"`)
-  }
+  console.log(`\nDone. Generated: ${generatedCount}. Skipped: ${skippedCount}.`)
 }
 
-main().catch((error) => {
+try {
+  main()
+} catch (error) {
   console.error(error instanceof Error ? error.message : error)
   process.exit(1)
-})
+}

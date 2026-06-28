@@ -1,9 +1,18 @@
 ---
-title: "视频笔记｜胸外科谭强主任｜把病人当亲人，其实是一个悖论"
-created_at: "2026-06-24"
-description: "一位胸外科主任医师，却未能救回死于食道癌的父亲。这段夹杂着自责与痛苦的回忆，真实地揭开了医疗与人性的终极悖论：当面对至亲时，再有经验的医生也会失去客观理智的判断。尽人事，听天命，内心的平安才是永远。本文内容由AI辅助完成。"
-category: "生活与随笔"
-tags: ["视频笔记", "生命教育", "医学伦理"]
+title: 视频笔记｜胸外科谭强主任｜把病人当亲人，其实是一个悖论
+created_at: '2026-06-24'
+description: >-
+  一位胸外科主任医师，却未能救回死于食道癌的父亲。这段夹杂着自责与痛苦的回忆，真实地揭开了医疗与人性的终极悖论：当面对至亲时，再有经验的医生也会失去客观理智的判断。尽人事，听天命，内心的平安才是永远。本文内容由AI辅助完成。
+category: 生活与随笔
+tags:
+  - 视频笔记
+  - 生命教育
+  - 医学伦理
+audio:
+  src: >-
+    https://audio.chenchangchao.com/blog/video-note-tan-qiang-doctor-patient-family.mp3
+  provider: Edge-TTS
+  voice: zh-CN-XiaoxiaoNeural
 ---
 
 > **视频来源**：抖音 (https://www.douyin.com/video/7653754880775015731)

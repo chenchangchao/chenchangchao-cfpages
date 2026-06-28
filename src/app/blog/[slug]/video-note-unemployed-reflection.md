@@ -1,9 +1,18 @@
 ---
-title: "视频笔记｜纯粹不理性批判｜打工是最危险的事：不做随时被替换的螺丝钉"
-created_at: "2026-06-25"
-description: "一位失业的北美前端开发者的深刻反思。工作8年被裁后，他惊觉打工本质上是在将自己打磨成一颗仅适配特定螺丝孔的螺丝钉。真正的职业安全感，不在于稳定，而在于抬头看懂整台‘商业机器’是如何运转的。本文内容由AI辅助完成。"
-category: "生活与随笔"
-tags: ["视频笔记", "职业发展", "认知觉醒", "商业思维"]
+title: 视频笔记｜纯粹不理性批判｜打工是最危险的事：不做随时被替换的螺丝钉
+created_at: '2026-06-25'
+description: >-
+  一位失业的北美前端开发者的深刻反思。工作8年被裁后，他惊觉打工本质上是在将自己打磨成一颗仅适配特定螺丝孔的螺丝钉。真正的职业安全感，不在于稳定，而在于抬头看懂整台‘商业机器’是如何运转的。本文内容由AI辅助完成。
+category: 生活与随笔
+tags:
+  - 视频笔记
+  - 职业发展
+  - 认知觉醒
+  - 商业思维
+audio:
+  src: 'https://audio.chenchangchao.com/blog/video-note-unemployed-reflection.mp3'
+  provider: Edge-TTS
+  voice: zh-CN-XiaoxiaoNeural
 ---
 
 > **视频来源**：抖音 (https://www.douyin.com/video/7630688120727555362)

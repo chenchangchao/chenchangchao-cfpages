@@ -1,8 +1,12 @@
 ---
-title: "笔记｜洛克菲勒｜洛克菲勒家族的14封信"
-created_at: "2026-06-3"
-description: ""
-category: "阅读笔记"
+title: 笔记｜洛克菲勒｜洛克菲勒家族的14封信
+created_at: 2026-06-3
+description: ''
+category: 阅读笔记
+audio:
+  src: 'https://audio.chenchangchao.com/blog/reading-note-rockefeller-letters.mp3'
+  provider: Edge-TTS
+  voice: zh-CN-XiaoxiaoNeural
 ---
 # 洛克菲勒家族的14封信
 
