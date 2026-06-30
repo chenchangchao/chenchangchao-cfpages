@@ -190,8 +190,20 @@ function getPostFile(slug) {
   return postPath
 }
 
-function stripMarkdownForSpeech(markdown) {
+function stripLatexForSpeech(markdown) {
   return markdown
+    .replace(/\\begin\{[^}]+}[\s\S]*?\\end\{[^}]+}/g, " ")
+    .replace(/\\\[[\s\S]*?\\\]/g, " ")
+    .replace(/\\\([\s\S]*?\\\)/g, " ")
+    .replace(/\$\$[\s\S]*?\$\$/g, " ")
+    .replace(/\$(?!\s)(?:\\.|[^\n$]){1,500}?\$/g, " ")
+    .replace(/\\[a-zA-Z]+[*]?/g, " ")
+    .replace(/\\./g, " ")
+    .replace(/\$+/g, " ")
+}
+
+function stripMarkdownForSpeech(markdown) {
+  return stripLatexForSpeech(markdown)
     .replace(/```[\s\S]*?```/g, " ")
     .replace(/`([^`]+)`/g, "$1")
     .replace(/!\[[^\]]*]\([^)]*\)/g, " ")

@@ -1149,7 +1149,7 @@ bun run generate:post-audio:r2:all -- --force
 
 脚本行为：
 
-- 清理 Markdown，移除 frontmatter、链接、图片、视频、HTML 标签和富媒体符号。
+- 清理 Markdown，移除 frontmatter、链接、图片、视频、HTML 标签、LaTeX 公式和富媒体符号。
 - 使用 `edge-tts` 生成 MP3。
 - 临时音频写入 `.cache/audio/blog/`。
 - 使用 Wrangler 上传到远程 R2。
@@ -1420,3 +1420,38 @@ git push
 - `content-type` 是 `audio/mpeg`。
 - 文章 Markdown frontmatter 中 `audio.src` 指向 `https://audio.chenchangchao.com/blog/<slug>.mp3`。
 - 页面播放器不再报 `The element has no supported sources`。
+
+## 10. 2026-06-30：Edge TTS 朗读 LaTeX 公式的处理
+
+文章中出现数学公式后，原始 Markdown 里的 `$...$`、`$$...$$`、`\(...\)`、`\[...\]` 会进入朗读文本。Edge TTS 会把 `$` 识别成货币符号，导致音频中出现“美元”等错误读法；同时 `\mu`、`\frac`、`\gamma` 这类 LaTeX 命令也不适合直接朗读。
+
+本次处理策略：
+
+- 朗读音频不读公式本身，只读正文解释。
+- 在 `scripts/generate-post-audio.mjs` 中新增 LaTeX 清洗步骤，先移除公式块，再做 Markdown 清洗。
+- 覆盖的公式形态包括：
+  - `$$...$$`
+  - `$...$`
+  - `\(...\)`
+  - `\[...\]`
+  - `\begin{...}...\end{...}`
+  - 残留的 `\mu`、`\text`、`\frac` 等 LaTeX 命令
+
+验证方式：
+
+```bash
+bun run generate:post-audio -- essay-thoughts-triggered-by-a-heavy-rain --dry-run
+```
+
+检查 Preview 文本中不应再出现 `$`、`\mu`、`\theta`、`\gamma`、`\frac` 等原始公式符号。
+
+注意：
+
+- 当前策略是“跳过公式”，不是“把公式转成自然语言解释”。
+- 如果文章非常依赖公式含义，建议在正文中额外写一句自然语言解释，例如“这里的意思是表面能越低，水滴越不容易铺展”。
+- 生成过的旧音频需要手动重新生成并上传 R2：
+
+```bash
+bun run generate:post-audio:r2 -- essay-thoughts-triggered-by-a-heavy-rain --force
+curl -I https://audio.chenchangchao.com/blog/essay-thoughts-triggered-by-a-heavy-rain.mp3
+```
