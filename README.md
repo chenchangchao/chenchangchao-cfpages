@@ -103,12 +103,14 @@ bunx wrangler secret put ADMIN_TOKEN --config workers/comments-api/wrangler.toml
 如果使用 Cloudflare R2 存放文章朗读音频，本机 shell 或 CI 中还需要配置：
 
 ```bash
-R2_AUDIO_BUCKET=
-R2_AUDIO_PUBLIC_URL=
+R2_AUDIO_BUCKET=audiobucket
+R2_AUDIO_PUBLIC_URL=https://audio.chenchangchao.com
 R2_AUDIO_PREFIX=blog
 ```
 
-其中 `R2_AUDIO_PUBLIC_URL` 建议使用 R2 自定义域名，例如 `https://audio.chenchangchao.com`。
+本地推荐写入 `.env.local`。`scripts/generate-post-audio.mjs` 会自动读取 `.env.local`，不用每次手动 `export`。
+
+其中 `R2_AUDIO_PUBLIC_URL` 使用 R2 自定义域名 `https://audio.chenchangchao.com`。
 
 ## 部署
 
@@ -140,8 +142,6 @@ bun run generate:post-audio:all
 生产环境推荐把音频上传到 Cloudflare R2，避免 `public/static/audio` 撑大 Git 仓库：
 
 ```bash
-export R2_AUDIO_BUCKET=audiobucket
-export R2_AUDIO_PUBLIC_URL=https://audio.chenchangchao.com
 bun run generate:post-audio:r2:all -- --force
 ```
 
@@ -154,7 +154,9 @@ audio:
   voice: "zh-CN-XiaoxiaoNeural"
 ```
 
-`prebuild` 会自动尝试通过 R2 流水线刷新文章音频；如果构建环境没有安装 `edge-tts`，或没有配置 R2 环境变量，会跳过音频生成，避免阻塞 GitHub Actions。正式音频也可以通过 R2 命令显式刷新后再提交 Markdown frontmatter。
+`prebuild` 会自动尝试通过 R2 流水线刷新文章音频；如果构建环境没有安装 `edge-tts`、Edge TTS 网络不可用，或没有配置 R2 环境变量，会跳过音频生成，避免阻塞 GitHub Actions。正式音频也可以通过 R2 命令显式刷新后再提交 Markdown frontmatter。
+
+R2 上传依赖本机 Wrangler 登录态。若本机曾配置权限不足的 `CLOUDFLARE_API_TOKEN`，脚本会在 R2 音频命令中自动执行 `env -u CLOUDFLARE_API_TOKEN`，优先使用 `bunx wrangler login` 保存的 OAuth 登录态。
 
 如果播放器提示没有可用音频源，先检查 R2 公网 URL：
 

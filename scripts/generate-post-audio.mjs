@@ -12,6 +12,30 @@ const defaultVoice = "zh-CN-XiaoxiaoNeural"
 const defaultProvider = "Edge-TTS"
 const defaultR2Prefix = "blog"
 
+loadLocalEnvFile(path.join(rootDir, ".env.local"))
+
+function loadLocalEnvFile(filePath) {
+  if (!fs.existsSync(filePath)) return
+
+  const source = fs.readFileSync(filePath, "utf8")
+
+  for (const line of source.split(/\r?\n/)) {
+    const trimmedLine = line.trim()
+    if (!trimmedLine || trimmedLine.startsWith("#")) continue
+
+    const separatorIndex = trimmedLine.indexOf("=")
+    if (separatorIndex <= 0) continue
+
+    const key = trimmedLine.slice(0, separatorIndex).trim()
+    const rawValue = trimmedLine.slice(separatorIndex + 1).trim()
+    const value = rawValue.replace(/^(['"])(.*)\1$/, "$2")
+
+    if (!process.env[key]) {
+      process.env[key] = value
+    }
+  }
+}
+
 function printUsage() {
   console.log(`
 Usage:
@@ -22,7 +46,7 @@ Options:
   --all                 Generate audio for every markdown post.
   --dry-run             Print cleaned reading text without generating audio.
   --force               Regenerate even when audio is newer than markdown.
-  --skip-missing-edge   Skip generation when edge-tts is not installed.
+  --skip-missing-edge   Skip generation when edge-tts is unavailable or fails.
   --skip-missing-r2     Skip R2 upload when R2 env is not configured.
   --out-dir <path>      Output directory. Default: public/static/audio/blog
   --voice <voice>       Edge TTS voice. Default: ${defaultVoice}
@@ -298,6 +322,19 @@ function generateWithEdgeTts({ text, outputPath, voice }) {
   }
 }
 
+function summarizeError(error) {
+  const message = error instanceof Error ? error.message : String(error)
+  const lines = message.split(/\r?\n/).map((line) => line.trim()).filter(Boolean)
+  const signalLine = lines.find((line) => line.includes("Cannot connect to host"))
+    || lines.find((line) => line.includes("Authentication error"))
+    || lines.find((line) => line.includes("Forbidden"))
+    || lines.find((line) => line.includes("ERROR"))
+    || lines.at(-1)
+    || message
+
+  return signalLine
+}
+
 function runWranglerR2Put({ bucket, key, filePath }) {
   const objectPath = `${bucket}/${key}`
   const wranglerArgs = [
@@ -388,11 +425,19 @@ function processPost({ filePath, args }) {
   }
 
   if (!audioFresh) {
-    generateWithEdgeTts({
-      text,
-      outputPath,
-      voice: args.voice,
-    })
+    try {
+      generateWithEdgeTts({
+        text,
+        outputPath,
+        voice: args.voice,
+      })
+    } catch (error) {
+      if (!args.skipMissingEdge) throw error
+
+      console.warn(`Skipped: edge-tts failed for ${slug}.`)
+      console.warn(summarizeError(error))
+      return { skipped: true }
+    }
   }
 
   if (args.uploadR2) {

@@ -4,6 +4,7 @@ import Link from "next/link"
 import { notFound } from "next/navigation"
 import matter from "gray-matter"
 import { marked } from "marked"
+import katex from "katex"
 import { ArrowLeft, Calendar, ChevronLeft, ChevronRight, History, Tag } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
 import { ArticleActions } from "@/components/article-actions"
@@ -162,6 +163,59 @@ function addHeadingIds(html: string) {
   })
 }
 
+function renderKatex(source: string, displayMode: boolean) {
+  try {
+    return katex.renderToString(source, {
+      displayMode,
+      throwOnError: false,
+      strict: false,
+      trust: false,
+    })
+  } catch {
+    return displayMode ? `$$${source}$$` : `$${source}$`
+  }
+}
+
+function renderMathInText(text: string) {
+  return text
+    .replace(/\\\[([\s\S]+?)\\\]/g, (_match, source: string) =>
+      renderKatex(source, true)
+    )
+    .replace(/\$\$([\s\S]+?)\$\$/g, (_match, source: string) =>
+      renderKatex(source, true)
+    )
+    .replace(/\\\(([\s\S]+?)\\\)/g, (_match, source: string) =>
+      renderKatex(source, false)
+    )
+    .replace(/(^|[^\\])\$([^\n$]+?)\$/g, (_match, prefix: string, source: string) =>
+      `${prefix}${renderKatex(source, false)}`
+    )
+}
+
+function renderMathInHtml(html: string) {
+  const protectedBlocks: string[] = []
+  const tokenPrefix = "%%BLOG_MATH_PROTECTED_BLOCK_"
+
+  const protectedHtml = html.replace(
+    /<(pre|code|script|style)\b[\s\S]*?<\/\1>/gi,
+    (match) => {
+      const token = `${tokenPrefix}${protectedBlocks.length}%%`
+      protectedBlocks.push(match)
+      return token
+    }
+  )
+
+  const renderedHtml = protectedHtml
+    .split(/(<[^>]+>)/g)
+    .map((part) => (part.startsWith("<") ? part : renderMathInText(part)))
+    .join("")
+
+  return renderedHtml.replace(
+    new RegExp(`${tokenPrefix}(\\d+)%%`, "g"),
+    (_match, index: string) => protectedBlocks[Number(index)] || ""
+  )
+}
+
 export async function generateStaticParams() {
   if (!fs.existsSync(contentDir)) return []
   
@@ -188,7 +242,7 @@ export default async function BlogPostPage({
   const fileContent = fs.readFileSync(filePath, "utf8")
   const { data, content } = matter(fileContent)
   const frontmatter = normalizeFrontmatter(data)
-  const rawHtml = await marked.parse(content)
+  const rawHtml = renderMathInHtml(await marked.parse(content))
   const htmlWithIds = addHeadingIds(rawHtml)
   const toc = buildToc(htmlWithIds)
   const posts = getBlogPostNavItems()

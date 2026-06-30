@@ -1303,3 +1303,120 @@ bun run generate:post-audio:r2:all -- --skip-missing-edge --skip-missing-r2
 ```
 
 后续如果文章数量更多，可以单独增加一个手动触发的 GitHub Actions workflow，只负责安装 `edge-tts` 并上传 R2。
+
+## 9. 2026-06-30：R2 音频上传最终修正与验证
+
+本次最终确认音频已经成功上传到 R2，并可以通过自定义域名公开访问：
+
+```bash
+curl -I https://audio.chenchangchao.com/blog/essay-thoughts-triggered-by-a-heavy-rain.mp3
+```
+
+返回结果中的关键信息：
+
+```txt
+HTTP/2 200
+content-type: audio/mpeg
+content-length: 2675088
+cache-control: public, max-age=31536000, immutable
+cf-cache-status: HIT
+```
+
+这说明：
+
+- R2 bucket `audiobucket` 中已经存在对应对象。
+- `audio.chenchangchao.com` 已经正确绑定到 R2 公共访问域名。
+- 对象返回的是 `audio/mpeg`，浏览器 `<audio>` 可以直接播放。
+- `cf-cache-status: HIT` 表示 Cloudflare 边缘缓存已经命中，后续访问不需要每次回源 R2。
+
+### 本次踩坑点
+
+1. bucket 名称必须使用真实的 R2 bucket 名。
+
+   本次 Dashboard 中的 bucket 是：
+
+   ```txt
+   audiobucket
+   ```
+
+   所以配置必须是：
+
+   ```bash
+   R2_AUDIO_BUCKET=audiobucket
+   ```
+
+   之前如果使用类似 `chenchangchao-blog-audio` 的旧名称，会出现：
+
+   ```txt
+   The specified bucket does not exist.
+   ```
+
+2. `CLOUDFLARE_API_TOKEN` 会覆盖 Wrangler OAuth 登录态。
+
+   如果 shell 中存在权限不足的 `CLOUDFLARE_API_TOKEN`，Wrangler 会优先使用它，即使已经执行过：
+
+   ```bash
+   bunx wrangler login
+   ```
+
+   也仍然可能报：
+
+   ```txt
+   403: Forbidden
+   Authentication error
+   ```
+
+   为了避免旧 token 干扰，R2 音频脚本统一通过 `env -u CLOUDFLARE_API_TOKEN` 启动：
+
+   ```json
+   {
+     "generate:post-audio:r2": "env -u CLOUDFLARE_API_TOKEN node scripts/generate-post-audio.mjs --upload-r2",
+     "generate:post-audio:r2:all": "env -u CLOUDFLARE_API_TOKEN node scripts/generate-post-audio.mjs --all --upload-r2"
+   }
+   ```
+
+3. `wrangler login` 不是环境变量。
+
+   `bunx wrangler login` 是一次本机 OAuth 登录，认证状态由 Wrangler 保存在本机，不应该写入 `.env.local` 或 Git 仓库。需要写入 `.env.local` 的只有非敏感的 R2 音频配置：
+
+   ```bash
+   R2_AUDIO_BUCKET=audiobucket
+   R2_AUDIO_PUBLIC_URL=https://audio.chenchangchao.com
+   R2_AUDIO_PREFIX=blog
+   ```
+
+4. 构建流程要允许 Edge TTS 暂时失败。
+
+   `edge-tts` 依赖访问微软语音服务，可能因为 DNS、代理或网络原因失败。为了不让普通 `bun run build` 被音频生成卡死，`prebuild` 使用安全参数：
+
+   ```bash
+   bun run generate:post-audio:r2:all -- --skip-missing-edge --skip-missing-r2
+   ```
+
+   当前脚本语义：
+
+   - 未安装 `edge-tts`：跳过。
+   - Edge TTS 网络失败：跳过并输出一行摘要。
+   - 未配置 R2：跳过。
+   - 已有新鲜音频：跳过。
+   - 手动 `--force` 且环境正常：重新生成、上传 R2、写回 frontmatter。
+
+### 当前推荐工作流
+
+新增或更新文章后：
+
+```bash
+bun run generate:post-audio:r2 -- <slug> --force
+curl -I https://audio.chenchangchao.com/blog/<slug>.mp3
+bun run build
+git add .
+git commit -m "update post audio"
+git push
+```
+
+判断成功的标准：
+
+- `curl -I` 返回 `HTTP/2 200`。
+- `content-type` 是 `audio/mpeg`。
+- 文章 Markdown frontmatter 中 `audio.src` 指向 `https://audio.chenchangchao.com/blog/<slug>.mp3`。
+- 页面播放器不再报 `The element has no supported sources`。
