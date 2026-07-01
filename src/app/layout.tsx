@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
+import Script from "next/script";
 import { SiteHeader } from "@/components/site-header";
 import "./globals.css";
 import { ThemeProvider } from "@/components/theme-provider";
+import { SiteAppearance } from "@/components/site-appearance";
 // import { SiteHeader } from "@/components/site-header";
 
 export const metadata: Metadata = {
@@ -23,6 +25,12 @@ const themeScript = `
       root.removeAttribute("data-theme");
       root.dataset.themeMode = "system";
     }
+
+    const background = localStorage.getItem("blog-background-palette") || "default";
+    const animation = localStorage.getItem("blog-animation-mode") || "cats";
+
+    root.dataset.bgPalette = background;
+    root.dataset.animMode = animation;
   } catch (_) {}
 })();
 `;
@@ -34,10 +42,10 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="zh-CN" suppressHydrationWarning className="font-sans">
-      <head>
-        <script dangerouslySetInnerHTML={{ __html: themeScript }} />
-      </head>
       <body>
+        <Script id="site-theme-script" strategy="beforeInteractive">
+          {themeScript}
+        </Script>
         <ThemeProvider
           attribute="class"
           defaultTheme="system"
@@ -45,6 +53,7 @@ export default function RootLayout({
           disableTransitionOnChange
         >
         <div className="min-h-screen bg-background text-foreground">
+          <SiteAppearance />
           <SiteHeader />
           {children}
         </div>

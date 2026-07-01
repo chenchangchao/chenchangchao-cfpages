@@ -60,6 +60,78 @@
   --input: #3f3f46;
 }
 
+:root[data-bg-palette="paper"]:not(.dark) {
+  --background: #fbf7ef;
+  --card: #fffdf8;
+  --popover: #fffdf8;
+  --muted: #f1eadf;
+  --accent: #f1eadf;
+  --border: #e8dccb;
+}
+
+:root[data-bg-palette="mint"]:not(.dark) {
+  --background: #f1faf5;
+  --card: #fbfffd;
+  --popover: #fbfffd;
+  --muted: #e3f4eb;
+  --accent: #e3f4eb;
+  --border: #cde7d8;
+}
+
+:root[data-bg-palette="sky"]:not(.dark) {
+  --background: #f2f7ff;
+  --card: #fbfdff;
+  --popover: #fbfdff;
+  --muted: #e6effd;
+  --accent: #e6effd;
+  --border: #d4e2f7;
+}
+
+:root[data-bg-palette="rose"]:not(.dark) {
+  --background: #fff5f7;
+  --card: #fffdfd;
+  --popover: #fffdfd;
+  --muted: #fde8ee;
+  --accent: #fde8ee;
+  --border: #f5d2dc;
+}
+
+.dark[data-bg-palette="paper"] {
+  --background: #16130f;
+  --card: #211c16;
+  --popover: #211c16;
+  --muted: #2d261e;
+  --accent: #2d261e;
+  --border: #3d3328;
+}
+
+.dark[data-bg-palette="mint"] {
+  --background: #0f1713;
+  --card: #17221c;
+  --popover: #17221c;
+  --muted: #1e2e25;
+  --accent: #1e2e25;
+  --border: #2a4135;
+}
+
+.dark[data-bg-palette="sky"] {
+  --background: #0e141d;
+  --card: #151e2b;
+  --popover: #151e2b;
+  --muted: #1d2a3d;
+  --accent: #1d2a3d;
+  --border: #293a55;
+}
+
+.dark[data-bg-palette="rose"] {
+  --background: #1b1115;
+  --card: #261920;
+  --popover: #261920;
+  --muted: #34212a;
+  --accent: #34212a;
+  --border: #4a2d3a;
+}
+
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     --background: #09090b;
@@ -144,6 +216,50 @@ body {
     "Microsoft YaHei",
     Arial,
     sans-serif;
+}
+
+.site-ambient-sprite {
+  position: absolute;
+  top: var(--sprite-lane, 0.25rem);
+  height: 3.25rem;
+  width: auto;
+  object-fit: contain;
+  filter: drop-shadow(0 1px 2px rgb(0 0 0 / 12%));
+  will-change: transform;
+}
+
+.site-ambient-sprite--rtl {
+  animation: site-ambient-rtl var(--sprite-duration, 20s) linear infinite;
+  animation-delay: calc(var(--sprite-delay, 0s) * -1);
+}
+
+.site-ambient-sprite--ltr {
+  animation: site-ambient-ltr var(--sprite-duration, 22s) linear infinite;
+  animation-delay: calc(var(--sprite-delay, 0s) * -1);
+}
+
+@keyframes site-ambient-rtl {
+  from {
+    transform: translateX(calc(100vw + 6rem));
+  }
+  to {
+    transform: translateX(-8rem);
+  }
+}
+
+@keyframes site-ambient-ltr {
+  from {
+    transform: translateX(-8rem);
+  }
+  to {
+    transform: translateX(calc(100vw + 6rem));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .site-ambient-animation {
+    display: none;
+  }
 }
 
 .dark {
