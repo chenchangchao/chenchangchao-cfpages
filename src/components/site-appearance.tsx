@@ -98,7 +98,7 @@ export function SiteAppearance() {
   const activeMode = animationModes.find((mode) => mode.value === animation)
 
   return (
-    <div className="site-ambient-animation pointer-events-none fixed inset-x-0 top-0 z-60 h-14 overflow-hidden max-md:hidden">
+    <div className="site-ambient-animation pointer-events-none fixed inset-x-0 top-0 z-60 h-14 overflow-hidden">
       <span className="sr-only">顶部动画</span>
       {activeMode?.files.map((file, index) => (
         // eslint-disable-next-line @next/next/no-img-element

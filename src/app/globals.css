@@ -256,6 +256,19 @@ body {
   }
 }
 
+@media (max-width: 48rem) {
+  .site-ambient-animation {
+    top: 3.5rem;
+    z-index: 40;
+    height: 2.75rem;
+  }
+
+  .site-ambient-sprite {
+    top: 0.1rem;
+    height: 2.25rem;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .site-ambient-animation {
     display: none;

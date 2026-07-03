@@ -1455,3 +1455,289 @@ bun run generate:post-audio -- essay-thoughts-triggered-by-a-heavy-rain --dry-ru
 bun run generate:post-audio:r2 -- essay-thoughts-triggered-by-a-heavy-rain --force
 curl -I https://audio.chenchangchao.com/blog/essay-thoughts-triggered-by-a-heavy-rain.mp3
 ```
+
+## 11. 2026-07-03：首页背景色与顶部动画模式设置
+
+本次给个人网站增加了类似 Colab 的轻量「设置」能力：用户可以在右上角齿轮入口中切换主题、背景颜色和顶部 GIF 动画模式。动画素材来自：
+
+```txt
+public/static/anim/
+```
+
+功能目标不是做一个复杂主题系统，而是在静态导出站点中保留足够轻量、可持久化、可移动端适配的个性化外观能力。
+
+### 11.1 主要架构
+
+```mermaid
+flowchart TD
+  A["用户点击右上角设置"] --> B["ThemeToggle 设置弹窗"]
+  B --> C["选择主题 / 背景色 / 动画模式"]
+  C --> D["updateSiteAppearance"]
+  D --> E["localStorage 持久化"]
+  D --> F["documentElement dataset"]
+  F --> G["globals.css CSS 变量生效"]
+  E --> H["useSyncExternalStore 读取外观状态"]
+  H --> I["SiteAppearance 渲染顶部 GIF 动画"]
+```
+
+文件分工：
+
+- `src/lib/appearance.ts`
+  - 定义背景色列表。
+  - 定义动画模式、GIF 文件和移动方向。
+  - 定义 localStorage key 和类型守卫。
+- `src/components/theme-toggle.tsx`
+  - 原本只是主题切换按钮，现在升级为设置弹窗。
+  - 管理主题、背景颜色、动画模式三个配置区。
+- `src/components/site-appearance.tsx`
+  - 读取外观状态。
+  - 同步 `document.documentElement.dataset`。
+  - 渲染顶部固定动画轨道。
+- `src/app/globals.css`
+  - 根据 `data-bg-palette` 改写 CSS 变量。
+  - 定义 GIF 横向移动动画。
+  - 定义移动端动画轨道尺寸。
+- `src/app/layout.tsx`
+  - 用 `next/script` 在页面交互前恢复本地外观配置，减少闪烁。
+
+当前动画模式配置：
+
+```txt
+关闭动画：不显示 GIF
+猫咪模式：KINAKO.gif、MANEKI.gif，均从右往左
+柯基犬模式：holiday_chocolatechip.gif 从右往左，holiday_oreo.gif 从左往右
+螃蟹模式：christmas_crab.gif 从右往左
+```
+
+### 11.2 为什么用 `dataset + CSS 变量`
+
+背景色切换没有直接在组件里到处拼 class，而是把状态落到根节点：
+
+```txt
+document.documentElement.dataset.bgPalette = "paper"
+document.documentElement.dataset.animMode = "cats"
+```
+
+然后由全局 CSS 控制：
+
+```css
+:root[data-bg-palette="paper"]:not(.dark) {
+  --background: #fbf7ef;
+  --card: #fffdf8;
+  --popover: #fffdf8;
+  --muted: #f1eadf;
+  --accent: #f1eadf;
+  --border: #e8dccb;
+}
+```
+
+这样做的好处：
+
+- 和 shadcn/Tailwind 当前使用的 CSS 变量体系兼容。
+- 页面主体仍然使用 `bg-background`、`text-foreground` 等既有 token。
+- 不需要重写每个页面或每个卡片的背景色。
+- 深色模式下可以单独维护对应 palette。
+
+### 11.3 客户端状态与水合问题
+
+最开始在 client component 初始化 state 时直接读取 `localStorage`：
+
+```ts
+const [background] = React.useState(getStoredBackground)
+```
+
+这会导致服务端渲染出来的是默认值，而客户端第一次渲染可能读到用户之前保存的值，例如：
+
+```txt
+Server: default
+Client: sky
+```
+
+Next.js 会报 hydration mismatch。
+
+最终方案是用 `useSyncExternalStore`：
+
+```ts
+export function useBackgroundPalette() {
+  return React.useSyncExternalStore(
+    subscribeToAppearanceChange,
+    getStoredBackground,
+    () => defaultBackgroundPalette
+  )
+}
+```
+
+关键点：
+
+- server snapshot 永远返回默认值。
+- client 首次水合先和服务端保持一致。
+- 水合完成后再订阅 localStorage/custom event 并更新 UI。
+- 手动更新外观时通过 `site-appearance-change` 事件通知组件重读状态。
+
+### 11.4 初始化脚本不能直接写原生 `<script>`
+
+曾遇到 Next.js 16 报错：
+
+```txt
+Encountered a script tag while rendering React component.
+Scripts inside React components are never executed when rendering on the client.
+```
+
+原因是在 App Router 的 `layout.tsx` 中直接渲染：
+
+```tsx
+<script dangerouslySetInnerHTML={{ __html: themeScript }} />
+```
+
+修复方式：使用 Next 官方的 `next/script`：
+
+```tsx
+import Script from "next/script"
+
+<Script id="site-theme-script" strategy="beforeInteractive">
+  {themeScript}
+</Script>
+```
+
+`beforeInteractive` 用于在 React hydration 前尽早把根节点的 theme/background/animation dataset 恢复好，避免页面加载时出现明显闪烁。
+
+### 11.5 顶部 GIF 动画实现
+
+动画不依赖 JavaScript 定时器，而是纯 CSS keyframes：
+
+```css
+.site-ambient-sprite--rtl {
+  animation: site-ambient-rtl var(--sprite-duration, 20s) linear infinite;
+}
+
+@keyframes site-ambient-rtl {
+  from {
+    transform: translateX(calc(100vw + 6rem));
+  }
+  to {
+    transform: translateX(-8rem);
+  }
+}
+```
+
+每个 GIF 通过 inline CSS variables 控制：
+
+```ts
+{
+  "--sprite-delay": `${index * 4.5}s`,
+  "--sprite-lane": `${-0.2 + (index % 2) * 0.35}rem`,
+  "--sprite-duration": `${46 + index * 8}s`,
+}
+```
+
+这个方案的特点：
+
+- 不需要 requestAnimationFrame。
+- 不引入额外动画库。
+- GIF 图片本身仍然播放，容器再做横向位移动画。
+- 每个文件可以显式声明方向，而不是依赖数组下标奇偶。
+
+移动端适配：
+
+```css
+@media (max-width: 48rem) {
+  .site-ambient-animation {
+    top: 3.5rem;
+    z-index: 40;
+    height: 2.75rem;
+  }
+
+  .site-ambient-sprite {
+    top: 0.1rem;
+    height: 2.25rem;
+  }
+}
+```
+
+这里特意让移动端动画轨道在 header 下方，且 z-index 低于 header，避免挡住搜索和设置按钮。
+
+### 11.6 移动端点击无响应的真实原因
+
+曾以为是动画层挡住了点击。实际排查后发现有两个问题：
+
+1. 移动端动画被隐藏。
+
+   之前为了不挤导航写了：
+
+   ```txt
+   max-md:hidden
+   ```
+
+   所以手机端完全不显示动画。修复后去掉该 class，并为移动端单独设置轨道尺寸和位置。
+
+2. 点击搜索后页面崩溃。
+
+   搜索组件外层使用的是：
+
+   ```tsx
+   <Command.Dialog>
+   ```
+
+   但内部误用了 Radix 的：
+
+   ```tsx
+   <Dialog.Title />
+   ```
+
+   两者不是同一个 Dialog context，移动端点击搜索后报：
+
+   ```txt
+   DialogTitle must be used within Dialog
+   ```
+
+   修复方式：改成普通隐藏标题：
+
+   ```tsx
+   <h2 className="sr-only">全站搜索</h2>
+   ```
+
+   `Command.Dialog` 自身已经通过 `label="全站搜索"` 提供可访问名称。
+
+### 11.7 验证方式
+
+基础验证：
+
+```bash
+bun run lint
+bun run build
+```
+
+因为项目是静态导出，预览应该使用：
+
+```bash
+bun run build
+./node_modules/.bin/serve out -l 3015
+```
+
+移动端验证重点：
+
+- 390x844 视口下动画容器不是 `display: none`。
+- `.site-ambient-animation` 在移动端位于 header 下方。
+- 搜索按钮点击后能打开 `全站搜索` 弹窗。
+- 设置按钮点击后能打开 `设置` 弹窗。
+- 浏览器 console 无 error/warning。
+
+Playwright 检查过的关键结果：
+
+```txt
+wrapperDisplay: block
+wrapperTop: 56px
+wrapperHeight: 44px
+spriteHeight: 36px
+moved: true
+console: 0 errors, 0 warnings
+```
+
+### 11.8 后续注意事项
+
+- 不要在 render 阶段直接读取 `window`、`localStorage`、`document` 并影响首屏文本输出。
+- 如果要新增动画模式，只改 `src/lib/appearance.ts` 中的配置即可。
+- 动画轨道必须保持 `pointer-events: none`，避免遮挡导航交互。
+- 移动端 fixed 元素要特别注意 z-index；header 应该永远高于装饰动画。
+- `prefers-reduced-motion: reduce` 下应隐藏动画，尊重用户系统设置。
+- `bun run build` 会触发图片优化脚本，可能带出 `public/static/images/*.webp` 的二进制改动；这类改动和外观设置功能本身无关，需要提交前单独判断是否保留。

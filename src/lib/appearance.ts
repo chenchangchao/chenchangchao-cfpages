@@ -40,7 +40,7 @@ export const appearanceStorageKeys = {
   animation: "blog-animation-mode",
 } as const
 
-export const defaultBackgroundPalette: BackgroundPalette = "default"
+export const defaultBackgroundPalette: BackgroundPalette = "paper"
 export const defaultAnimationMode: AnimationMode = "cats"
 
 export function isBackgroundPalette(value: string | null): value is BackgroundPalette {

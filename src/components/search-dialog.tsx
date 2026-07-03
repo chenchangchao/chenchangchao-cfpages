@@ -6,7 +6,6 @@ import { Command } from "cmdk"
 import Fuse from "fuse.js"
 import type { IFuseOptions } from "fuse.js"
 import { FileText, ImageIcon, Loader2, Search, Video } from "lucide-react"
-import { Dialog } from "radix-ui"
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
 
@@ -221,7 +220,7 @@ export function SearchDialog() {
         overlayClassName="fixed inset-0 z-50 bg-background/70 backdrop-blur-sm"
         className="fixed left-1/2 top-[12vh] z-50 w-[min(calc(100vw-2rem),48rem)] -translate-x-1/2 overflow-hidden rounded-xl border border-border bg-background shadow-2xl"
       >
-        <Dialog.Title className="sr-only">全站搜索</Dialog.Title>
+        <h2 className="sr-only">全站搜索</h2>
 
         <div className="flex items-center gap-3 border-b border-border px-4 py-4">
           <Search className="h-5 w-5 shrink-0 text-muted-foreground" />
