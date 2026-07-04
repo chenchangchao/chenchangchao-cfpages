@@ -320,7 +320,41 @@ body {
     @apply font-sans;
   }
 }
-/* 在 globals.css 底部添加 */
+
+.prose :where(blockquote) {
+  color: var(--foreground);
+  border-left-color: var(--border);
+  background: color-mix(in oklab, var(--muted) 48%, transparent);
+  border-radius: var(--radius-lg);
+  padding: 1rem 1.25rem;
+}
+
+.prose :where(pre) {
+  color: var(--foreground);
+  background: color-mix(in oklab, var(--muted) 72%, transparent);
+  border: 1px solid var(--border);
+}
+
+.prose :where(pre code) {
+  color: inherit;
+  background: transparent;
+  border: 0;
+  padding: 0;
+}
+
+.prose :where(code):not(:where(pre code)) {
+  color: var(--foreground);
+  background: color-mix(in oklab, var(--muted) 72%, transparent);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 0.125rem 0.35rem;
+}
+
+.prose :where(code):not(:where(pre code))::before,
+.prose :where(code):not(:where(pre code))::after {
+  content: "";
+}
+
 .prose .katex * {
   @apply !leading-normal !m-0;
 }
