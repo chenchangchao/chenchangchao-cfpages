@@ -2,7 +2,7 @@
 
 import * as React from "react"
 import Link from "next/link"
-import { House } from "lucide-react"
+import { House, Rss } from "lucide-react"
 import { ThemeToggle } from "./theme-toggle"
 import { SearchDialog } from "./search-dialog"
 import { Icons } from "./icons" 
@@ -151,6 +151,12 @@ export function SiteHeader() {
             <Button variant="ghost" size="icon" className="w-9 h-9">
               <Icons.gitHub className="h-4 w-4" />
               <span className="sr-only">GitHub</span>
+            </Button>
+          </Link>
+          <Link href="/feed.xml" aria-label="RSS 订阅" title="RSS 订阅">
+            <Button variant="ghost" size="icon" className="w-9 h-9">
+              <Rss className="h-4 w-4" />
+              <span className="sr-only">RSS</span>
             </Button>
           </Link>
           <ThemeToggle />

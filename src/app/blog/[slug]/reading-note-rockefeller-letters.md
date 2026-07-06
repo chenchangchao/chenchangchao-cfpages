@@ -1,7 +1,8 @@
 ---
 title: 笔记｜洛克菲勒｜洛克菲勒家族的14封信
 created_at: '2026-06-30'
-description: 在这失业的寒冬里，重读洛克菲勒的14封信。从财富到信仰，从竞争到忠诚。在AI全面替代的时代，或许我们不需要变得像机器一样快，但需要拥有像巨擘一样强大的内心秩序。
+description: >-
+  在这失业的寒冬里，重读洛克菲勒的14封信。从财富到信仰，从竞争到忠诚。在AI全面替代的时代，或许我们不需要变得像机器一样快，但需要拥有像巨擘一样强大的内心秩序。
 category: 阅读笔记
 audio:
   src: 'https://audio.chenchangchao.com/blog/reading-note-rockefeller-letters.mp3'

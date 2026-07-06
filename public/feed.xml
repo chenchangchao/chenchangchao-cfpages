@@ -1,0 +1,173 @@
+<?xml version="1.0" encoding="UTF-8"?><rss xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns:atom="http://www.w3.org/2005/Atom" version="2.0">
+    <channel>
+        <title><![CDATA[陈常超 | AI Application Developer]]></title>
+        <description><![CDATA[陈常超的个人博客，记录 AI、阅读、生活与成长。]]></description>
+        <link>https://chenchangchao.com</link>
+        <generator>RSS for Node</generator>
+        <lastBuildDate>Mon, 06 Jul 2026 01:38:12 GMT</lastBuildDate>
+        <atom:link href="https://chenchangchao.com/feed.xml" rel="self" type="application/rss+xml"/>
+        <pubDate>Mon, 06 Jul 2026 00:00:00 GMT</pubDate>
+        <language><![CDATA[zh-CN]]></language>
+        <ttl>60</ttl>
+        <item>
+            <title><![CDATA[升维看系统，降维做交付]]></title>
+            <link>https://chenchangchao.com/blog/essay-mode-of-thinking</link>
+            <guid isPermaLink="false">https://chenchangchao.com/blog/essay-mode-of-thinking</guid>
+            <pubDate>Mon, 06 Jul 2026 00:00:00 GMT</pubDate>
+        </item>
+        <item>
+            <title><![CDATA[视频笔记|AI时代：非凡的奖励与平凡的惩罚]]></title>
+            <description><![CDATA[20 岁创始人招 18 岁员工，被 19 岁投资人投资。AI 行业的人才争夺战已经瞄准 00 后，并批量制造出一批刚毕业就拿到数百万年薪的年轻精英。这个属于 0.01% 的“天才派对”，一边预支少数人的未来，一边放大普通人的焦虑。]]></description>
+            <link>https://chenchangchao.com/blog/video-note-ai-era-rewards-and-punishment</link>
+            <guid isPermaLink="false">https://chenchangchao.com/blog/video-note-ai-era-rewards-and-punishment</guid>
+            <pubDate>Sat, 04 Jul 2026 00:00:00 GMT</pubDate>
+        </item>
+        <item>
+            <title><![CDATA[面对失败的必修课：李斌北大演讲给我的提醒]]></title>
+            <description><![CDATA[求职受挫时，我重读李斌在北大毕业典礼上的分享，以及阑夕对此的评价。真正打动我的不是“成功学”，而是一个创业者如何诚实面对低谷、承认错误、正确归因，并在失败中重新找到行动方向。]]></description>
+            <link>https://chenchangchao.com/blog/essay-libin-speech</link>
+            <guid isPermaLink="false">https://chenchangchao.com/blog/essay-libin-speech</guid>
+            <pubDate>Thu, 02 Jul 2026 16:00:00 GMT</pubDate>
+        </item>
+        <item>
+            <title><![CDATA[一场大雨引发的思考]]></title>
+            <description><![CDATA[一场苏州梅雨季的暴雨，引发了对背包和雨衣防水背后的材料学与物理学原理的硬核拆解，并由此延伸出对现代工业体系以及“赛先生”与“德先生”如何驱动社会进步的深刻思考。本文内容经过AI润色，主要内容是我来控制输出的。]]></description>
+            <link>https://chenchangchao.com/blog/essay-thoughts-triggered-by-a-heavy-rain</link>
+            <guid isPermaLink="false">https://chenchangchao.com/blog/essay-thoughts-triggered-by-a-heavy-rain</guid>
+            <pubDate>Tue, 30 Jun 2026 00:00:00 GMT</pubDate>
+        </item>
+        <item>
+            <title><![CDATA[笔记｜洛克菲勒｜洛克菲勒家族的14封信]]></title>
+            <description><![CDATA[在这失业的寒冬里，重读洛克菲勒的14封信。从财富到信仰，从竞争到忠诚。在AI全面替代的时代，或许我们不需要变得像机器一样快，但需要拥有像巨擘一样强大的内心秩序。]]></description>
+            <link>https://chenchangchao.com/blog/reading-note-rockefeller-letters</link>
+            <guid isPermaLink="false">https://chenchangchao.com/blog/reading-note-rockefeller-letters</guid>
+            <pubDate>Tue, 30 Jun 2026 00:00:00 GMT</pubDate>
+        </item>
+        <item>
+            <title><![CDATA[笔记｜战争的真相与《孙子兵法》的慎战之道]]></title>
+            <description><![CDATA[从一位百岁老人的亲历记忆，结合《孙子兵法》的慎战哲学，驳斥互联网上轻言战争的狂热情绪。]]></description>
+            <link>https://chenchangchao.com/blog/reading-note-orwell-war-and-peace</link>
+            <guid isPermaLink="false">https://chenchangchao.com/blog/reading-note-orwell-war-and-peace</guid>
+            <pubDate>Sat, 27 Jun 2026 00:00:00 GMT</pubDate>
+        </item>
+        <item>
+            <title><![CDATA[笔记｜时间管理与管理学本质]]></title>
+            <description><![CDATA[本文内容来自知乎，探讨了高管的时间分配真相，并结合《韩非子》的管理哲学进行了深度延展。]]></description>
+            <link>https://chenchangchao.com/blog/reading-note-time-management</link>
+            <guid isPermaLink="false">https://chenchangchao.com/blog/reading-note-time-management</guid>
+            <pubDate>Sat, 27 Jun 2026 00:00:00 GMT</pubDate>
+        </item>
+        <item>
+            <title><![CDATA[视频笔记｜纯粹不理性批判｜打工是最危险的事：不做随时被替换的螺丝钉]]></title>
+            <description><![CDATA[一位失业的北美前端开发者的深刻反思。工作8年被裁后，他惊觉打工本质上是在将自己打磨成一颗仅适配特定螺丝孔的螺丝钉。真正的职业安全感，不在于稳定，而在于抬头看懂整台‘商业机器’是如何运转的。本文内容由AI辅助完成。]]></description>
+            <link>https://chenchangchao.com/blog/video-note-unemployed-reflection</link>
+            <guid isPermaLink="false">https://chenchangchao.com/blog/video-note-unemployed-reflection</guid>
+            <pubDate>Thu, 25 Jun 2026 00:00:00 GMT</pubDate>
+        </item>
+        <item>
+            <title><![CDATA[回忆我的前同事余亮]]></title>
+            <description><![CDATA[关于我的前同事余亮的几件小事，本文内容经过AI润色，主要内容是我来控制输出的。]]></description>
+            <link>https://chenchangchao.com/blog/essay-former-colleague-yu-liang</link>
+            <guid isPermaLink="false">https://chenchangchao.com/blog/essay-former-colleague-yu-liang</guid>
+            <pubDate>Wed, 24 Jun 2026 00:00:00 GMT</pubDate>
+        </item>
+        <item>
+            <title><![CDATA[视频笔记｜胸外科谭强主任｜把病人当亲人，其实是一个悖论]]></title>
+            <description><![CDATA[一位胸外科主任医师，却未能救回死于食道癌的父亲。这段夹杂着自责与痛苦的回忆，真实地揭开了医疗与人性的终极悖论：当面对至亲时，再有经验的医生也会失去客观理智的判断。尽人事，听天命，内心的平安才是永远。本文内容由AI辅助完成。]]></description>
+            <link>https://chenchangchao.com/blog/video-note-tan-qiang-doctor-patient-family</link>
+            <guid isPermaLink="false">https://chenchangchao.com/blog/video-note-tan-qiang-doctor-patient-family</guid>
+            <pubDate>Wed, 24 Jun 2026 00:00:00 GMT</pubDate>
+        </item>
+        <item>
+            <title><![CDATA[开车那点事儿：方向盘后的心流与掌控]]></title>
+            <description><![CDATA[从天时地利到人生航向，聊聊在现代高效节奏中，纯粹驾驶带给我的边界感与心流体验。本文内容使用过AI润色，但是主要内容本人控制输出的。]]></description>
+            <link>https://chenchangchao.com/blog/essay-driving-mindfulness</link>
+            <guid isPermaLink="false">https://chenchangchao.com/blog/essay-driving-mindfulness</guid>
+            <pubDate>Sun, 21 Jun 2026 00:00:00 GMT</pubDate>
+        </item>
+        <item>
+            <title><![CDATA[父亲节随笔]]></title>
+            <description><![CDATA[父亲节随笔，本文内容不包含任何AI生成的内容。]]></description>
+            <link>https://chenchangchao.com/blog/essay-father-day-2026</link>
+            <guid isPermaLink="false">https://chenchangchao.com/blog/essay-father-day-2026</guid>
+            <pubDate>Sun, 21 Jun 2026 00:00:00 GMT</pubDate>
+        </item>
+        <item>
+            <title><![CDATA[视频笔记｜作家张静安｜真正的爱国不是盲目排外，而是正视差距]]></title>
+            <description><![CDATA[为什么一称赞别处好，就会被骂‘滚出去’？作家张静安硬核解构网络上极端的‘二元对立’爱国逻辑。真正的爱国从来不是闭目塞听、盲目自大，而是敢于正视差距、借鉴优点，在看清世界之后依然热爱祖国。一个不允许被批评的地方恰恰是最危险的。本文内容由AI辅助完成。]]></description>
+            <link>https://chenchangchao.com/blog/video-note-zhang-jingan-taiwan</link>
+            <guid isPermaLink="false">https://chenchangchao.com/blog/video-note-zhang-jingan-taiwan</guid>
+            <pubDate>Sun, 21 Jun 2026 00:00:00 GMT</pubDate>
+        </item>
+        <item>
+            <title><![CDATA[克制你的野心]]></title>
+            <description><![CDATA[在网球巨星的取舍、网红企业的兴衰与普通人的创业执念中，我们看到一个残酷的真相：方向比努力更重要。本文探讨如何在狂热与焦虑中保持清醒，学会克制野心，做时间的长期主义者。本文内容使用过AI润色，但是主要内容本人控制输出的。]]></description>
+            <link>https://chenchangchao.com/blog/essay-curb-your-desire</link>
+            <guid isPermaLink="false">https://chenchangchao.com/blog/essay-curb-your-desire</guid>
+            <pubDate>Fri, 19 Jun 2026 00:00:00 GMT</pubDate>
+        </item>
+        <item>
+            <title><![CDATA[笔记｜孔子｜孔子家语]]></title>
+            <description><![CDATA[这本书自宋代以来有很多争议，很多学者认为是伪作，但是即使真的是伪作，相比论语的微言大义只言片语，这本书内容情节更丰富，故事更生动具体，而且蕴含着丰富的哲理和人生智慧。]]></description>
+            <link>https://chenchangchao.com/blog/reading-note-confucius-family-sayings</link>
+            <guid isPermaLink="false">https://chenchangchao.com/blog/reading-note-confucius-family-sayings</guid>
+            <pubDate>Wed, 17 Jun 2026 00:00:00 GMT</pubDate>
+        </item>
+        <item>
+            <title><![CDATA[视频笔记｜大牙是个殡葬师｜别喝饮料，回归最简单质朴的生活方式]]></title>
+            <description><![CDATA[一位殡葬师送走16岁糖尿病足女孩的沉痛反思。真正的健康养生之道，不在于昂贵的补品或复杂的手段，而是回归最简单、最质朴的生活方式。白开水、阳光、徒步、呼吸、微笑、睡眠与少吃，这些看似平常的事物，才是生命最宝贵的馈赠。本文内容由AI辅助完成，视频链接https://www.douyin.com/video/7629302294622044531]]></description>
+            <link>https://chenchangchao.com/blog/video-note-funeral-director-health-note</link>
+            <guid isPermaLink="false">https://chenchangchao.com/blog/video-note-funeral-director-health-note</guid>
+            <pubDate>Wed, 17 Jun 2026 00:00:00 GMT</pubDate>
+        </item>
+        <item>
+            <title><![CDATA[视频笔记｜jerry不拍片｜152cm男性的非标准人生]]></title>
+            <description><![CDATA[直面全网近万条关于身高的评论，博主以152cm的身高切入，硬核解构了择偶市场、伴侣物化、习得性无助以及性别气质规训。高矮胖瘦本身不是缺陷，真正的痛苦来自于社会不断提醒你‘没有长在别人期待的位置上’。打破标准答案，这是一份属于‘非标准人’的自我救赎与活法宣言。本文内容由AI辅助完成。]]></description>
+            <link>https://chenchangchao.com/blog/video-note-jerry-anti-height-anxiety</link>
+            <guid isPermaLink="false">https://chenchangchao.com/blog/video-note-jerry-anti-height-anxiety</guid>
+            <pubDate>Mon, 15 Jun 2026 00:00:00 GMT</pubDate>
+        </item>
+        <item>
+            <title><![CDATA[我从斗地主中学到的：两万局牌里的不确定性与人生序章]]></title>
+            <description><![CDATA[不知不觉打完了近两万局斗地主，胜率定格在 57% 左右。在这场看似消磨时间的博弈里，我看到的是人生的算法与倒影。本文内容经过AI润色，主要内容是我来控制输出的。]]></description>
+            <link>https://chenchangchao.com/blog/essay-landlord-game</link>
+            <guid isPermaLink="false">https://chenchangchao.com/blog/essay-landlord-game</guid>
+            <pubDate>Sat, 13 Jun 2026 00:00:00 GMT</pubDate>
+        </item>
+        <item>
+            <title><![CDATA[回忆我的前同事吴傲]]></title>
+            <description><![CDATA[关于我的前同事吴傲的几件小事，本文内容不包含任何AI生成的内容。]]></description>
+            <link>https://chenchangchao.com/blog/essay-former-colleague-wu-ao</link>
+            <guid isPermaLink="false">https://chenchangchao.com/blog/essay-former-colleague-wu-ao</guid>
+            <pubDate>Fri, 12 Jun 2026 00:00:00 GMT</pubDate>
+        </item>
+        <item>
+            <title><![CDATA[笔记｜朱锐｜哲学家的最后一课]]></title>
+            <description><![CDATA[当你看到这本书的时候，你就收到了哲学家朱锐留给世界的爱与告别。被医学宣布仅剩数十天的生命，每天都在体验身体的疼痛与功能丧失，朱锐留下的文字直面每一步都更接近死亡的进程。但他无所畏惧，并将对生命和死亡的思考带至人生最后时刻。他始终认为死亡是生命的一部分，我们谈论死亡，是为了更好地活。这本书正是源自作者朱锐在生命最后的十日对谈，以及他在中国人民大学开设的最后一门哲学课，汇集了他在哲学研究领域30余年的思考。]]></description>
+            <link>https://chenchangchao.com/blog/reading-note-zhu-rui-last-lesson</link>
+            <guid isPermaLink="false">https://chenchangchao.com/blog/reading-note-zhu-rui-last-lesson</guid>
+            <pubDate>Sun, 15 Mar 2026 00:00:00 GMT</pubDate>
+        </item>
+        <item>
+            <title><![CDATA[笔记｜严锋｜不必读的书清单]]></title>
+            <description><![CDATA[如何评价复旦大学中文系教授严锋为我们开了一个「不必读」的书的清单？ 作者：无情的哈拉尔 链接：https://www.zhihu.com/question/309339643/answer/1948045404986900794 来源：知乎 著作权归作者所有。商业转载请联系作者获得授权，非商业转载请注明出处。 严教授原话是这么说的 人生有涯，千万不要不加选择]]></description>
+            <link>https://chenchangchao.com/blog/reading-note-yanfeng-not-need-reading</link>
+            <guid isPermaLink="false">https://chenchangchao.com/blog/reading-note-yanfeng-not-need-reading</guid>
+            <pubDate>Sun, 15 Feb 2026 00:00:00 GMT</pubDate>
+        </item>
+        <item>
+            <title><![CDATA[笔记｜胡适｜不要放弃学问]]></title>
+            <description><![CDATA[此文为1929年胡适给中国公学18级毕业生的赠言。“学问便是铸器的工具。抛弃了学问便是毁了自 己。”隔着近一个世纪的岁月，这样的诤言仍直指人心，令人警醒。]]></description>
+            <link>https://chenchangchao.com/blog/reading-note-hu-shih-do-not-abandon-learning</link>
+            <guid isPermaLink="false">https://chenchangchao.com/blog/reading-note-hu-shih-do-not-abandon-learning</guid>
+            <pubDate>Tue, 15 Jul 2025 00:00:00 GMT</pubDate>
+        </item>
+        <item>
+            <title><![CDATA[ Note｜Hu Shih｜Never Give Up the Pursuit of Learning]]></title>
+            <description><![CDATA[Dear students of the Graduating Class, As you are leaving your alma mater, I have nothing to offer you as a gift except a word of advice. My advice is, “Never give up the pursuit o]]></description>
+            <link>https://chenchangchao.com/blog/reading-note-hu-shih-never-give-up-learning</link>
+            <guid isPermaLink="false">https://chenchangchao.com/blog/reading-note-hu-shih-never-give-up-learning</guid>
+            <pubDate>Tue, 15 Jul 2025 00:00:00 GMT</pubDate>
+        </item>
+    </channel>
+</rss>

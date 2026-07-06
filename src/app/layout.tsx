@@ -7,9 +7,15 @@ import { SiteAppearance } from "@/components/site-appearance";
 // import { SiteHeader } from "@/components/site-header";
 
 export const metadata: Metadata = {
+  metadataBase: new URL("https://chenchangchao.com"),
   title: "陈常超 | AI Application Developer",
   description:
     "陈常超的个人主页，关注 AI Agent、RAG、数据分析、TypeScript、Python 与 PostgreSQL。",
+  alternates: {
+    types: {
+      "application/rss+xml": [{ title: "RSS", url: "/feed.xml" }],
+    },
+  },
 };
 
 const themeScript = `
