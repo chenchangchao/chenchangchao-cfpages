@@ -1,6 +1,9 @@
+"use client";
+
 import { education, experiences } from "@/lib/site-data";
-import { Download, Mail } from "lucide-react";
+import { Check, Copy, Download, Mail, MessageCircle } from "lucide-react";
 import Image from "next/image";
+import { useState } from "react";
 
 type TimelineItem = {
   period: string;
@@ -57,6 +60,7 @@ const capabilities = [
   },
 ];
 
+const contactEmail = "contact@chenchangchao.com";
 
 const timelineItems: TimelineItem[] = [
   ...education.map((item) => ({
@@ -88,6 +92,14 @@ const timelineItems: TimelineItem[] = [
 ];
 
 export default function ResumePage() {
+  const [emailCopied, setEmailCopied] = useState(false);
+
+  async function copyEmail() {
+    await navigator.clipboard.writeText(contactEmail);
+    setEmailCopied(true);
+    window.setTimeout(() => setEmailCopied(false), 2000);
+  }
+
   return (
     <main className="mx-auto max-w-6xl px-5 py-16">
       <section className="grid gap-8 lg:grid-cols-[1.15fr_0.85fr] lg:items-center">
@@ -115,7 +127,7 @@ export default function ResumePage() {
 
           <div className="mt-8 flex flex-wrap gap-3">
             <a
-              href="mailto:contact@chenchangchao.com"
+              href={`mailto:${contactEmail}`}
               className="inline-flex items-center gap-2 rounded-md bg-primary px-4 py-2.5 text-sm font-medium text-primary-foreground shadow-sm transition hover:bg-primary/90"
             >
               <Mail className="h-4 w-4" />
@@ -142,6 +154,59 @@ export default function ResumePage() {
               sizes="(min-width: 1024px) 420px, 100vw"
               className="object-cover"
             />
+          </div>
+        </div>
+      </section>
+
+      <section className="mt-12 rounded-2xl border border-border bg-card p-6 shadow-sm md:p-8">
+        <div className="grid gap-8 md:grid-cols-[220px_1fr] md:items-center">
+          <div className="mx-auto w-full max-w-[220px]">
+            <div className="relative aspect-[686/840] overflow-hidden rounded-xl border border-border bg-white p-2">
+              <Image
+                src="/static/images/feishu-contact.png"
+                alt="陈常超的飞书二维码"
+                fill
+                sizes="220px"
+                className="object-contain p-2"
+              />
+            </div>
+            <p className="mt-3 flex items-center justify-center gap-2 text-sm text-muted-foreground">
+              <MessageCircle className="h-4 w-4" />
+              扫码添加飞书
+            </p>
+          </div>
+
+          <div>
+            <p className="text-sm font-medium tracking-wider text-muted-foreground uppercase">
+              Contact
+            </p>
+            <h2 className="mt-2 text-3xl font-bold tracking-tight">保持联系</h2>
+            <p className="mt-4 max-w-xl text-sm leading-7 text-muted-foreground">
+              如果你想交流 AI 应用开发、数据工程或其他有意思的想法，可以扫描飞书二维码，也可以直接发邮件给我。
+            </p>
+
+            <div className="mt-6 flex max-w-xl flex-col gap-3 rounded-xl border border-border bg-background p-4 sm:flex-row sm:items-center sm:justify-between">
+              <a
+                href={`mailto:${contactEmail}`}
+                className="flex min-w-0 items-center gap-3 text-sm font-medium hover:text-primary"
+              >
+                <Mail className="h-4 w-4 shrink-0 text-muted-foreground" />
+                <span className="truncate">{contactEmail}</span>
+              </a>
+              <button
+                type="button"
+                onClick={copyEmail}
+                className="inline-flex shrink-0 items-center justify-center gap-2 rounded-md border border-input bg-background px-3 py-2 text-sm font-medium transition hover:bg-accent hover:text-accent-foreground"
+                aria-label="复制邮箱地址"
+              >
+                {emailCopied ? (
+                  <Check className="h-4 w-4" />
+                ) : (
+                  <Copy className="h-4 w-4" />
+                )}
+                {emailCopied ? "已复制" : "复制邮箱"}
+              </button>
+            </div>
           </div>
         </div>
       </section>
