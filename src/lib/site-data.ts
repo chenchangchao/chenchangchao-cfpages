@@ -3,16 +3,19 @@ export const education = [
     period: "2007.09 - 2010.06",
     school: "莒县二中",
     major: "高中",
+    location: "日照",
   },
   {
     period: "2010.09 - 2014.06",
     school: "山东科技大学",
     major: "统计学",
+    location: "青岛",
   },
   {
     period: "2014.09 - 2016.06",
     school: "南开大学",
     major: "数量经济学",
+    location: "天津",
   },
 ];
 
@@ -21,16 +24,19 @@ export const experiences = [
     period: "2016.07 - 2019.09",
     company: "京东数科 & 京东集团",
     role: "数据分析",
+    location: "北京",
   },
   {
     period: "2019.12 - 2021.05",
     company: "360金融",
     role: "数据分析",
+    location: "北京",
   },
   {
     period: "2021.06 - 2026.05",
     company: "360智慧生活集团",
     role: "数据分析 & 业务开发",
+    location: "苏州",
   },
 ];
 

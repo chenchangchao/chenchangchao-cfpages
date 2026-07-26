@@ -1,7 +1,14 @@
 "use client";
 
 import { education, experiences } from "@/lib/site-data";
-import { Check, Copy, Download, Mail, MessageCircle } from "lucide-react";
+import {
+  Check,
+  Copy,
+  Download,
+  Mail,
+  MapPin,
+  MessageCircle,
+} from "lucide-react";
 import Image from "next/image";
 import { useState } from "react";
 
@@ -10,6 +17,7 @@ type TimelineItem = {
   title: string;
   eyebrow: string;
   description: string;
+  location: string;
 };
 
 const profileFacts = [
@@ -68,12 +76,14 @@ const timelineItems: TimelineItem[] = [
     title: item.school,
     eyebrow: "教育",
     description: item.major,
+    location: item.location,
   })),
   ...experiences.map((item) => ({
     period: item.period,
     title: item.company,
     eyebrow: "工作",
     description: item.role,
+    location: item.location,
   })),
   {
     period: "2026.06",
@@ -81,6 +91,7 @@ const timelineItems: TimelineItem[] = [
     eyebrow: "个人项目",
     description:
       "把博客、照片、评论、点赞、搜索、音频朗读和自动化部署逐步串起来，让 chenchangchao.com 成为长期记录自己的公开工作台。",
+    location: "苏州",
   },
   {
     period: "2026.07",
@@ -88,6 +99,7 @@ const timelineItems: TimelineItem[] = [
     eyebrow: "个人项目",
     description:
       "把技术练习和精神秩序放在一起，用一个更安静的数字空间承载阅读、沉思、复盘与自我整理。",
+    location: "苏州",
   },
 ];
 
@@ -275,7 +287,7 @@ export default function ResumePage() {
                 <div className="absolute left-3 top-4 h-full w-px bg-border md:left-[195px]" />
               ) : null}
 
-              <div className="md:text-right">
+              <div className="md:pr-5 md:text-right">
                 <p className="text-sm font-medium text-muted-foreground">
                   {item.period}
                 </p>
@@ -294,6 +306,14 @@ export default function ResumePage() {
                   </h3>
                   <p className="mt-3 text-sm leading-7 text-muted-foreground">
                     {item.description}
+                  </p>
+                  <p className="mt-4 flex items-center gap-1.5 text-sm font-medium text-muted-foreground">
+                    <MapPin
+                      className="size-4 shrink-0"
+                      strokeWidth={1.8}
+                      aria-hidden="true"
+                    />
+                    <span>{item.location}</span>
                   </p>
                 </div>
               </article>
