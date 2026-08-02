@@ -205,6 +205,22 @@ article :is(h1,h2,h3,h4,h5,h6) {
   scroll-margin-top: 5rem;
 }
 
+.mermaid-chart {
+  margin-block: 2rem;
+  overflow-x: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xl);
+  background: color-mix(in oklab, var(--card) 82%, transparent);
+  padding: 1.25rem;
+}
+
+.mermaid-chart svg {
+  display: block;
+  height: auto;
+  max-width: 100%;
+  margin-inline: auto;
+}
+
 body {
   margin: 0;
   font-family:

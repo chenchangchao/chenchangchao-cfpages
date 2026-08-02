@@ -10,6 +10,7 @@ import { Badge } from "@/components/ui/badge"
 import { ArticleActions } from "@/components/article-actions"
 import { CommentSection } from "@/components/comment-section"
 import { ArticleAudioPlayer, type ArticleAudio } from "@/components/article-audio-player"
+import { MarkdownContent } from "@/components/markdown-content"
 
 type BlogPostFrontmatter = {
   title?: string
@@ -216,6 +217,13 @@ function renderMathInHtml(html: string) {
   )
 }
 
+function renderMermaidBlocks(html: string) {
+  return html.replace(
+    /<pre><code class="language-mermaid">([\s\S]*?)<\/code><\/pre>/gi,
+    '<div class="mermaid-chart" data-mermaid-chart role="img" aria-label="Mermaid 流程图">$1</div>'
+  )
+}
+
 export async function generateStaticParams() {
   if (!fs.existsSync(contentDir)) return []
   
@@ -242,7 +250,7 @@ export default async function BlogPostPage({
   const fileContent = fs.readFileSync(filePath, "utf8")
   const { data, content } = matter(fileContent)
   const frontmatter = normalizeFrontmatter(data)
-  const rawHtml = renderMathInHtml(await marked.parse(content))
+  const rawHtml = renderMermaidBlocks(renderMathInHtml(await marked.parse(content)))
   const htmlWithIds = addHeadingIds(rawHtml)
   const toc = buildToc(htmlWithIds)
   const posts = getBlogPostNavItems()
@@ -302,7 +310,7 @@ export default async function BlogPostPage({
 
           <div className="overflow-hidden rounded-3xl border border-border/40 bg-card/60 p-6 shadow-sm shadow-border/10 backdrop-blur supports-backdrop-filter:bg-card/30">
             <div className="prose dark:prose-invert prose-blue max-w-none prose-h2:text-center prose-h3:text-center prose-headings:scroll-mt-28 prose-pre:bg-muted prose-pre:border prose-pre:border-border/60">
-              <div dangerouslySetInnerHTML={{ __html: htmlWithIds }} />
+              <MarkdownContent html={htmlWithIds} />
             </div>
           </div>
 

@@ -202,9 +202,83 @@ function stripLatexForSpeech(markdown) {
     .replace(/\$+/g, " ")
 }
 
+function stripFencedCodeBlocks(markdown) {
+  const lines = markdown.split(/\r?\n/)
+  const readableLines = []
+  let fence = undefined
+
+  for (const line of lines) {
+    const fenceMatch = line.match(/^\s{0,3}(`{3,}|~{3,})/)
+
+    if (!fence && fenceMatch) {
+      fence = {
+        character: fenceMatch[1][0],
+        length: fenceMatch[1].length,
+      }
+      continue
+    }
+
+    if (fence) {
+      const closingFence = new RegExp(
+        `^\\s{0,3}${fence.character}{${fence.length},}\\s*$`
+      )
+
+      if (closingFence.test(line)) fence = undefined
+      continue
+    }
+
+    readableLines.push(line)
+  }
+
+  return readableLines.join("\n")
+}
+
+function getMarkdownTableCells(line) {
+  const trimmedLine = line.trim().replace(/^\|/, "").replace(/\|$/, "")
+  return trimmedLine.split(/(?<!\\)\|/).map((cell) => cell.trim())
+}
+
+function isMarkdownTableDelimiter(line) {
+  if (!line.includes("|")) return false
+
+  const cells = getMarkdownTableCells(line)
+  return cells.length > 0 && cells.every((cell) => /^:?-{3,}:?$/.test(cell))
+}
+
+function isMarkdownTableRow(line) {
+  return line.trim().length > 0 && line.includes("|")
+}
+
+function stripMarkdownTablesForSpeech(markdown) {
+  const lines = markdown.split(/\r?\n/)
+  const readableLines = []
+
+  for (let index = 0; index < lines.length; index += 1) {
+    const isTableStart =
+      isMarkdownTableRow(lines[index]) &&
+      index + 1 < lines.length &&
+      isMarkdownTableDelimiter(lines[index + 1])
+
+    if (!isTableStart) {
+      readableLines.push(lines[index])
+      continue
+    }
+
+    index += 2
+    while (index < lines.length && isMarkdownTableRow(lines[index])) {
+      index += 1
+    }
+    index -= 1
+  }
+
+  return readableLines.join("\n")
+}
+
 function stripMarkdownForSpeech(markdown) {
-  return stripLatexForSpeech(markdown)
-    .replace(/```[\s\S]*?```/g, " ")
+  const withoutCodeBlocks = stripFencedCodeBlocks(markdown)
+  const withoutTables = stripMarkdownTablesForSpeech(withoutCodeBlocks)
+
+  return stripLatexForSpeech(withoutTables)
     .replace(/`([^`]+)`/g, "$1")
     .replace(/!\[[^\]]*]\([^)]*\)/g, " ")
     .replace(/<audio[\s\S]*?<\/audio>/gi, " ")
@@ -425,7 +499,7 @@ function processPost({ filePath, args }) {
 
   if (args.dryRun) {
     console.log("\nPreview:")
-    console.log(text.slice(0, 1200))
+    console.log(text)
     return { skipped: true }
   }
 
