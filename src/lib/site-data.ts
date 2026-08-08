@@ -38,6 +38,12 @@ export const experiences = [
     role: "数据分析 & 业务开发",
     location: "苏州",
   },
+  {
+    period: "2026.08至今",
+    company: "神州数码信息集团",
+    role: "数据分析 & 业务开发",
+    location: "南京",
+  },
 ];
 
 export const blogPosts = [
