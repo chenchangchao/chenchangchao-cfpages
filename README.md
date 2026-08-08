@@ -10,6 +10,7 @@
 - 搜索：构建期生成静态索引，客户端使用 `cmdk` + `fuse.js` 搜索
 - 时间画廊：展示 `public/static/images` 下的照片与视频
 - AI 朗读：文章 frontmatter 绑定音频文件，前端展示播放器
+- 私密文章：Worker 密码验证、短期安全会话与私有 R2 正文存储
 - 互动：点赞、分享、匿名评论
 - 评论审核：`/admin/comments` 管理评论状态
 - 主题切换：支持浅色、深色与系统主题
@@ -45,7 +46,10 @@ public/
 scripts/
   generate-search-index.mjs
   generate-post-audio.mjs
+  sync-private-posts.mjs
   optimize-images.mjs
+worker/
+  index.ts             # 主站静态资源与私密文章鉴权 Worker
 ```
 
 ## 本地开发
@@ -61,6 +65,8 @@ bun install
 ```bash
 bun run dev
 ```
+
+`bun run dev` 会同时启动 Next.js 热更新服务器、Cloudflare Worker 本地模拟器和统一代理。浏览器仍访问 `http://localhost:3000`，其中 `/api/private-posts/*` 会自动转发给本地 Worker。只运行 `bun run dev:next` 时，普通页面可以访问，但私密文章无法解锁。
 
 常用检查：
 
@@ -86,6 +92,61 @@ NEXT_PUBLIC_SUPABASE_ANON_KEY=
 ```
 
 GitHub Actions 中也需要配置同名 Secrets，用于构建期注入前端静态包。
+
+### 私密文章
+
+需要密码访问的文章在 frontmatter 中添加：
+
+```yaml
+private: true
+```
+
+私密文章正文不会进入静态导出、搜索索引、RSS 或公开朗读音频。部署流程会把正文渲染为 HTML 后上传至私有 R2 Bucket，浏览器只有通过 Worker 密码验证后才能获取。
+
+本地第一次调试前，复制开发变量示例并填写本地密码：
+
+```bash
+cp .dev.vars.example .dev.vars
+```
+
+```dotenv
+PRIVATE_POST_PASSWORD=本地访问密码
+PRIVATE_POST_SESSION_SECRET=独立的长随机字符串
+```
+
+`.dev.vars` 已被 Git 忽略。修改私密 Markdown 后重新运行 `bun run dev`，启动前会自动渲染文章并同步到本地 R2 模拟存储，不需要连接线上 Bucket。
+
+首次启用时创建私有 Bucket，并为主站 Worker 配置两个 Secret：
+
+```bash
+bunx wrangler r2 bucket create chenchangchao-private-posts
+bunx wrangler secret put PRIVATE_POST_PASSWORD
+bunx wrangler secret put PRIVATE_POST_SESSION_SECRET
+```
+
+`PRIVATE_POST_PASSWORD` 是读者输入的共享密码；`PRIVATE_POST_SESSION_SECRET` 应使用独立的高强度随机值，例如通过 `openssl rand -base64 48` 生成。两者都不能写入仓库或 GitHub Actions 配置文件。
+
+Worker 对同一来源的密码验证限制为每分钟 8 次，验证成功后签发 12 小时有效、不可被前端脚本读取的安全 Cookie。
+
+只准备私密正文但不上传：
+
+```bash
+bun run prepare:private-posts
+```
+
+使用当前 Wrangler 登录身份上传到 R2：
+
+```bash
+bun run sync:private-posts
+```
+
+如果只需要手动刷新本地 R2 模拟存储：
+
+```bash
+bun run sync:private-posts:local
+```
+
+GitHub Actions 会在构建静态站点前自动同步私密文章。现有 `CLOUDFLARE_API_TOKEN` 需要具备该 R2 Bucket 的写权限；Bucket 名称默认是 `chenchangchao-private-posts`，也可以通过 `R2_PRIVATE_POSTS_BUCKET` 覆盖，但需要与 `wrangler.toml` 的绑定保持一致。
 
 评论审核 Worker 还需要通过 Wrangler 配置 secrets：
 
@@ -203,5 +264,3 @@ Fetch https://developers.cloudflare.com/agent-setup/prompt.md
 - [shadcn/ui](https://ui.shadcn.com/)
 - [Supabase](https://supabase.com/)
 - [Cloudflare Workers](https://developers.cloudflare.com/workers/)
-
-

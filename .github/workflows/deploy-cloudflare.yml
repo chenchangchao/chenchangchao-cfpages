@@ -40,6 +40,12 @@ jobs:
       - name: Lint
         run: bun run lint
 
+      - name: Upload private posts to R2
+        run: bun run sync:private-posts
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+
       - name: Build static site
         run: bun run build
 
