@@ -482,6 +482,13 @@ function processPost({ filePath, args }) {
   const rawSource = fs.readFileSync(filePath, "utf8")
   const source = matter(rawSource)
   const title = getStringValue(source.data.title) || slug
+
+  if (source.data.private === true) {
+    console.log(`\nPost: ${slug}`)
+    console.log("Skipped: private post audio must not be published publicly.")
+    return { skipped: true }
+  }
+
   const text = buildTextForSpeech(source.content)
   const outputPath = getAudioPath(args.outDir, slug)
   const audioSrc = args.uploadR2 ? getR2PublicSrc(args, slug) : getPublicSrc(outputPath)

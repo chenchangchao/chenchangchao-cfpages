@@ -1,0 +1,15 @@
+name = "chenchangchao-cfpages-local-api"
+compatibility_date = "2026-08-08"
+main = "./worker/index.ts"
+
+[[r2_buckets]]
+binding = "PRIVATE_POSTS"
+bucket_name = "chenchangchao-private-posts"
+
+[[ratelimits]]
+name = "PRIVATE_POST_UNLOCK_RATE_LIMITER"
+namespace_id = "31001"
+
+  [ratelimits.simple]
+  limit = 8
+  period = 60

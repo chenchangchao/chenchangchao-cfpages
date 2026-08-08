@@ -36,11 +36,12 @@ export default function BlogListPage() {
         return {
           slug: file.replace(".md", ""),
           title: getStringValue(data.title),
-          description: getStringValue(data.description),
+          description: data.private === true ? undefined : getStringValue(data.description),
           category: getStringValue(data.category),
           date: getStringValue(data.date),
           created_at: getStringValue(data.created_at),
           updated_at: getStringValue(data.updated_at),
+          private: data.private === true,
         }
       })
       // 智能排序：谁的最新动向（更新时间，无更新则看创建时间）最近，谁排在前面

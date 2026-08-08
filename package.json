@@ -3,8 +3,9 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "predev": "node scripts/generate-search-index.mjs",
-    "dev": "next dev",
+    "predev": "node scripts/generate-search-index.mjs && node scripts/sync-private-posts.mjs --local",
+    "dev": "node scripts/dev.mjs",
+    "dev:next": "next dev",
     "prebuild": "bun run generate:post-audio:r2:all -- --skip-missing-edge --skip-missing-r2 && bun run optimize-images && node scripts/generate-search-index.mjs && node scripts/generate-rss.mjs",
     "build": "next build",
     "start": "serve out",
@@ -16,6 +17,9 @@
     "generate:post-audio:all": "node scripts/generate-post-audio.mjs --all",
     "generate:post-audio:r2": "env -u CLOUDFLARE_API_TOKEN node scripts/generate-post-audio.mjs --upload-r2",
     "generate:post-audio:r2:all": "env -u CLOUDFLARE_API_TOKEN node scripts/generate-post-audio.mjs --all --upload-r2",
+    "prepare:private-posts": "node scripts/sync-private-posts.mjs",
+    "sync:private-posts": "node scripts/sync-private-posts.mjs --upload",
+    "sync:private-posts:local": "node scripts/sync-private-posts.mjs --local",
     "generate:rss": "node scripts/generate-rss.mjs",
     "lint": "eslint"
   },
@@ -53,7 +57,8 @@
     "serve": "^14.2.6",
     "sharp": "^0.35.2",
     "tailwindcss": "^4",
-    "typescript": "^5"
+    "typescript": "^5",
+    "wrangler": "^4.120.0"
   },
   "ignoreScripts": [
     "sharp",

@@ -130,9 +130,10 @@ function buildArticleIndex() {
     [".md", ".mdx"].includes(path.extname(filePath).toLowerCase())
   )
 
-  return markdownFiles.map((filePath) => {
+  return markdownFiles.flatMap((filePath) => {
     const source = fs.readFileSync(filePath, "utf8")
     const { data, content } = matter(source)
+    if (data.private === true) return []
     const slug = getSlugFromBlogFile(filePath)
     const title = asString(data.title) || formatTitle(slug)
     const description = asString(data.description) || ""
@@ -140,7 +141,7 @@ function buildArticleIndex() {
     const tags = asTags(data.tags)
     const text = stripMarkdown(content)
 
-    return {
+    return [{
       id: `article:${slug}`,
       type: "article",
       title,
@@ -150,7 +151,7 @@ function buildArticleIndex() {
       url: getRouteFromBlogFile(filePath),
       date: getDate(data),
       content: text.slice(0, 12000),
-    }
+    }]
   })
 }
 

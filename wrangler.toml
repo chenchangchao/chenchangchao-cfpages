@@ -1,6 +1,21 @@
 name = "chenchangchao-cfpages"
 compatibility_date = "2026-06-09"
+main = "./worker/index.ts"
 
 [assets]
 directory = "./out"
+binding = "ASSETS"
 not_found_handling = "404-page"
+run_worker_first = [ "/api/private-posts/*" ]
+
+[[r2_buckets]]
+binding = "PRIVATE_POSTS"
+bucket_name = "chenchangchao-private-posts"
+
+[[ratelimits]]
+name = "PRIVATE_POST_UNLOCK_RATE_LIMITER"
+namespace_id = "31001"
+
+  [ratelimits.simple]
+  limit = 8
+  period = 60

@@ -57,6 +57,7 @@ function readPosts() {
       const filePath = path.join(blogDir, entry.name)
       const source = fs.readFileSync(filePath, "utf8")
       const { data, content } = matter(source)
+      if (data.private === true) return null
       const title = asString(data.title) || slug
       const description = asString(data.description) || stripMarkdown(content).slice(0, 180)
       const date = getPostDate(data)
@@ -64,6 +65,7 @@ function readPosts() {
 
       return { title, description, date, url }
     })
+    .filter(Boolean)
     .sort((a, b) => b.date.getTime() - a.date.getTime())
 }
 

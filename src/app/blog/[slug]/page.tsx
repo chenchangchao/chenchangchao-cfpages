@@ -11,6 +11,7 @@ import { ArticleActions } from "@/components/article-actions"
 import { CommentSection } from "@/components/comment-section"
 import { ArticleAudioPlayer, type ArticleAudio } from "@/components/article-audio-player"
 import { MarkdownContent } from "@/components/markdown-content"
+import { PrivatePostContent } from "@/components/private-post-content"
 
 type BlogPostFrontmatter = {
   title?: string
@@ -20,6 +21,7 @@ type BlogPostFrontmatter = {
   created_at?: string
   updated_at?: string
   audio?: ArticleAudio
+  private?: boolean
 }
 
 type HeadingItem = {
@@ -66,6 +68,7 @@ function normalizeFrontmatter(data: Record<string, unknown>): BlogPostFrontmatte
     created_at: getStringValue(data.created_at),
     updated_at: getStringValue(data.updated_at),
     audio: normalizeAudioFrontmatter(data.audio),
+    private: data.private === true,
   }
 }
 
@@ -250,9 +253,12 @@ export default async function BlogPostPage({
   const fileContent = fs.readFileSync(filePath, "utf8")
   const { data, content } = matter(fileContent)
   const frontmatter = normalizeFrontmatter(data)
-  const rawHtml = renderMermaidBlocks(renderMathInHtml(await marked.parse(content)))
-  const htmlWithIds = addHeadingIds(rawHtml)
-  const toc = buildToc(htmlWithIds)
+  const isPrivate = frontmatter.private === true
+  const rawHtml = isPrivate
+    ? ""
+    : renderMermaidBlocks(renderMathInHtml(await marked.parse(content)))
+  const htmlWithIds = isPrivate ? "" : addHeadingIds(rawHtml)
+  const toc = isPrivate ? [] : buildToc(htmlWithIds)
   const posts = getBlogPostNavItems()
   const currentPostIndex = posts.findIndex((post) => post.slug === slug)
   const previousPost = currentPostIndex > 0 ? posts[currentPostIndex - 1] : undefined
@@ -297,26 +303,31 @@ export default async function BlogPostPage({
               )}
             </div>
 
-            {frontmatter.description && (
+            {!isPrivate && frontmatter.description && (
               <p className="text-base text-muted-foreground pt-2 border-t border-dashed border-border/40 mt-2">
                 {frontmatter.description}
               </p>
             )}
           </div>
 
-          {frontmatter.audio && (
+          {!isPrivate && frontmatter.audio && (
             <ArticleAudioPlayer audio={frontmatter.audio} articleTitle={title} />
           )}
 
-          <div className="overflow-hidden rounded-3xl border border-border/40 bg-card/60 p-6 shadow-sm shadow-border/10 backdrop-blur supports-backdrop-filter:bg-card/30">
-            <div className="prose dark:prose-invert prose-blue max-w-none prose-h2:text-center prose-h3:text-center prose-headings:scroll-mt-28 prose-pre:bg-muted prose-pre:border prose-pre:border-border/60">
-              <MarkdownContent html={htmlWithIds} />
-            </div>
-          </div>
+          {isPrivate ? (
+            <PrivatePostContent slug={slug} title={title} />
+          ) : (
+            <>
+              <div className="overflow-hidden rounded-3xl border border-border/40 bg-card/60 p-6 shadow-sm shadow-border/10 backdrop-blur supports-backdrop-filter:bg-card/30">
+                <div className="prose dark:prose-invert prose-blue max-w-none prose-h2:text-center prose-h3:text-center prose-headings:scroll-mt-28 prose-pre:bg-muted prose-pre:border prose-pre:border-border/60">
+                  <MarkdownContent html={htmlWithIds} />
+                </div>
+              </div>
 
-          <ArticleActions slug={slug} title={title} initialLikes={0} />
-
-          <CommentSection slug={slug} />
+              <ArticleActions slug={slug} title={title} initialLikes={0} />
+              <CommentSection slug={slug} />
+            </>
+          )}
 
           <nav className="grid gap-4 border-t border-border/60 pt-8 sm:grid-cols-2" aria-label="文章翻页">
             {previousPost ? (
@@ -367,7 +378,7 @@ export default async function BlogPostPage({
           </nav>
         </section>
 
-        <aside className="hidden lg:sticky lg:top-28 lg:block lg:max-h-[calc(100vh-8rem)] lg:self-start lg:overflow-y-auto lg:overscroll-contain">
+        {!isPrivate && <aside className="hidden lg:sticky lg:top-28 lg:block lg:max-h-[calc(100vh-8rem)] lg:self-start lg:overflow-y-auto lg:overscroll-contain">
           <div className="space-y-4 rounded-3xl border border-border/50 bg-background/90 p-5 text-sm shadow-sm shadow-border/10 backdrop-blur supports-backdrop-filter:bg-background/90">
             <div className="text-xs uppercase tracking-[0.24em] text-muted-foreground">文章大纲</div>
             {toc.length > 0 ? (
@@ -386,7 +397,7 @@ export default async function BlogPostPage({
               <p className="text-sm text-muted-foreground">暂无大纲节点。</p>
             )}
           </div>
-        </aside>
+        </aside>}
       </article>
     </div>
   )

@@ -2,7 +2,7 @@
 
 import Link from "next/link"
 import { useSearchParams } from "next/navigation"
-import { ArrowRight, Calendar, History } from "lucide-react"
+import { ArrowRight, Calendar, History, LockKeyhole } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card"
 
@@ -14,6 +14,7 @@ export type BlogPostMeta = {
   date?: string
   created_at?: string
   updated_at?: string
+  private?: boolean
 }
 
 const categoryAliases: Record<string, string> = {
@@ -60,9 +61,17 @@ export function BlogPostGrid({ posts }: { posts: BlogPostMeta[] }) {
                   </>
                 )}
               </span>
-              <Badge variant="outline" className="capitalize text-[11px] font-mono">
-                {post.category || "Tech"}
-              </Badge>
+              <div className="flex items-center gap-2">
+                {post.private && (
+                  <Badge variant="secondary" className="gap-1 text-[11px]">
+                    <LockKeyhole className="h-3 w-3" />
+                    私密
+                  </Badge>
+                )}
+                <Badge variant="outline" className="capitalize text-[11px] font-mono">
+                  {post.category || "Tech"}
+                </Badge>
+              </div>
             </div>
             <CardTitle className="text-xl line-clamp-1 group-hover:text-primary transition-colors">
               {post.title}
@@ -70,12 +79,14 @@ export function BlogPostGrid({ posts }: { posts: BlogPostMeta[] }) {
           </CardHeader>
           <CardContent className="flex-1">
             <CardDescription className="text-sm line-clamp-2 leading-relaxed">
-              {post.description || "暂无文章摘要说明。"}
+              {post.private
+                ? "这是一篇受密码保护的私密文章。"
+                : post.description || "暂无文章摘要说明。"}
             </CardDescription>
           </CardContent>
           <CardFooter className="border-t border-border/20 pt-4 mt-auto">
             <Link href={`/blog/${post.slug}`} className="inline-flex items-center text-sm font-medium text-primary hover:underline gap-1 ml-auto group/link">
-              阅读全文
+              {post.private ? "输入密码阅读" : "阅读全文"}
               <ArrowRight className="h-4 w-4 transition-transform group-hover/link:translate-x-1" />
             </Link>
           </CardFooter>
