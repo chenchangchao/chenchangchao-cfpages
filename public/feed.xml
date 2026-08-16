@@ -4,13 +4,70 @@
         <description><![CDATA[陈常超的个人博客，记录 AI、阅读、生活与成长。]]></description>
         <link>https://chenchangchao.com</link>
         <generator>RSS for Node</generator>
-        <lastBuildDate>Mon, 06 Jul 2026 01:38:12 GMT</lastBuildDate>
+        <lastBuildDate>Thu, 06 Aug 2026 04:36:52 GMT</lastBuildDate>
         <atom:link href="https://chenchangchao.com/feed.xml" rel="self" type="application/rss+xml"/>
-        <pubDate>Mon, 06 Jul 2026 00:00:00 GMT</pubDate>
+        <pubDate>Sun, 02 Aug 2026 00:00:00 GMT</pubDate>
         <language><![CDATA[zh-CN]]></language>
         <ttl>60</ttl>
         <item>
+            <title><![CDATA[二刷87版《红楼梦》：盛极而衰，一梦到头]]></title>
+            <description><![CDATA[二刷87版《红楼梦》后的随笔。本文从索隐派与考证派之争、家族盛衰与女性悲剧、87版电视剧的改编成就与局限，以及演员与角色之间的长期投射出发，讨论《红楼梦》为何至今仍能照见个人命运、组织兴衰与时代变迁。]]></description>
+            <link>https://chenchangchao.com/blog/essay-Dream-of-the-Red-Chamber</link>
+            <guid isPermaLink="false">https://chenchangchao.com/blog/essay-Dream-of-the-Red-Chamber</guid>
+            <pubDate>Sun, 02 Aug 2026 00:00:00 GMT</pubDate>
+        </item>
+        <item>
+            <title><![CDATA[2026年第30周总结｜失败、训练与人与人的连接]]></title>
+            <description><![CDATA[这一周经历了一场并不理想的 AI Agent 岗位面试，也重新审视了算法刷题、AI 项目实践和英语口语训练之间的失衡。本文记录面试后的复盘、算法学习中“不会的问题反复出现”的教训、英语从输入走向输出的训练路径，以及与前同事相处时对 I 人和 E 人行为差异的新理解。]]></description>
+            <link>https://chenchangchao.com/blog/essay-weekly-review-2026WK30</link>
+            <guid isPermaLink="false">https://chenchangchao.com/blog/essay-weekly-review-2026WK30</guid>
+            <pubDate>Sun, 02 Aug 2026 00:00:00 GMT</pubDate>
+        </item>
+        <item>
+            <title><![CDATA[笔记｜AI 超越人类数学家之后，纯数学还有意义吗？]]></title>
+            <description><![CDATA[本文整理自知乎答主 Yuhang Liu 关于“AI 数学能力超越人类数学家”与“AI 时代学习纯数学是否仍有意义”的两篇回答，并结合数学研究范式、学术评价与个人价值进行点评。]]></description>
+            <link>https://chenchangchao.com/blog/reading-note-zhihu-ai-shock-for-math</link>
+            <guid isPermaLink="false">https://chenchangchao.com/blog/reading-note-zhihu-ai-shock-for-math</guid>
+            <pubDate>Sun, 02 Aug 2026 00:00:00 GMT</pubDate>
+        </item>
+        <item>
+            <title><![CDATA[2026年第29周总结]]></title>
+            <description><![CDATA[这一周，我先后经历了乐天 AI Engineer 面试、神州数码英语口语测评、海外全栈岗位笔试，以及一次招聘诈骗。几场面试让我再次确认：AI 时代改变了开发方式，却没有削弱英语、算法、系统设计和持续交付作品的重要性。真正值得长期积累的，依然是基础能力、工程判断、表达能力与可信的个人作品。]]></description>
+            <link>https://chenchangchao.com/blog/essay-weekly-review-2026WK29</link>
+            <guid isPermaLink="false">https://chenchangchao.com/blog/essay-weekly-review-2026WK29</guid>
+            <pubDate>Sun, 26 Jul 2026 00:00:00 GMT</pubDate>
+        </item>
+        <item>
+            <title><![CDATA[不思八九，常想一二]]></title>
+            <description><![CDATA[人生不如意事十之八九，但真正支撑我们走下去的，往往是那些被忽略的一二分美好。从一次普通的聊天，到失业后的自我反思，记录一个普通人在困境中重新寻找希望、重新认识自己的过程。]]></description>
+            <link>https://chenchangchao.com/blog/essay-count-your-blessings</link>
+            <guid isPermaLink="false">https://chenchangchao.com/blog/essay-count-your-blessings</guid>
+            <pubDate>Wed, 22 Jul 2026 00:00:00 GMT</pubDate>
+        </item>
+        <item>
+            <title><![CDATA[汪国真诗歌｜热爱生命，在山高路远中学会等待]]></title>
+            <description><![CDATA[读汪国真的诗，在人生低谷里寻找向上的力量。愿我们在迷惘时保持热爱，在漫长等待中继续前行。]]></description>
+            <link>https://chenchangchao.com/blog/reading-note-wangguozhen</link>
+            <guid isPermaLink="false">https://chenchangchao.com/blog/reading-note-wangguozhen</guid>
+            <pubDate>Fri, 17 Jul 2026 00:00:00 GMT</pubDate>
+        </item>
+        <item>
+            <title><![CDATA[小德的2026年温网]]></title>
+            <description><![CDATA[见证传奇球王职业生涯末期的落寞与坚守。从2026年温网半决赛说起，聊聊新老交替的宿命、个人网站的缘起，以及穿越风暴的网坛巨匠如何诠释“下山的老虎也是老虎”。本文内容经过AI润色，主要内容是我来控制输出的。]]></description>
+            <link>https://chenchangchao.com/blog/essay-Novak-Djokovic-Wimbledon-2026</link>
+            <guid isPermaLink="false">https://chenchangchao.com/blog/essay-Novak-Djokovic-Wimbledon-2026</guid>
+            <pubDate>Mon, 13 Jul 2026 00:00:00 GMT</pubDate>
+        </item>
+        <item>
+            <title><![CDATA[我对于 AI 前景的一点拙见]]></title>
+            <description><![CDATA[三场面试之后，我重新思考 AI 的未来：它既是不可逆的生产力变革，也是会重新分配机会与风险的时代变量。有人借它放大能力，有人被它冲击岗位；真正重要的，也许不是盲目乐观或悲观，而是在泡沫与变革之间保持判断力、审美力和持续自救的能力。本文内容经过AI润色，主要内容是我来控制输出的。]]></description>
+            <link>https://chenchangchao.com/blog/essay-my-opinion-about-ai</link>
+            <guid isPermaLink="false">https://chenchangchao.com/blog/essay-my-opinion-about-ai</guid>
+            <pubDate>Wed, 08 Jul 2026 00:00:00 GMT</pubDate>
+        </item>
+        <item>
             <title><![CDATA[升维看系统，降维做交付]]></title>
+            <description><![CDATA[当问题在当前维度里卡住时，可以升维重新定义问题，也可以降维缩小问题规模，先完成一个可运行的最小闭环。换一个参考系，看见新的坐标；守住底层不变量，重新获得行动能力。]]></description>
             <link>https://chenchangchao.com/blog/essay-mode-of-thinking</link>
             <guid isPermaLink="false">https://chenchangchao.com/blog/essay-mode-of-thinking</guid>
             <pubDate>Mon, 06 Jul 2026 00:00:00 GMT</pubDate>
