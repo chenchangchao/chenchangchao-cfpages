@@ -101,7 +101,7 @@ const timelineItems: TimelineItem[] = [
       "把技术练习和精神秩序放在一起，用一个更安静的数字空间承载阅读、沉思、复盘与自我整理。",
     location: "苏州",
   },
-];
+].sort((a, b) => a.period.slice(0, 7).localeCompare(b.period.slice(0, 7)));
 
 export default function ResumePage() {
   const [emailCopied, setEmailCopied] = useState(false);
