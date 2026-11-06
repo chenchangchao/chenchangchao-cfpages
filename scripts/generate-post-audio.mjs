@@ -331,7 +331,9 @@ function isAudioFresh({ filePath, outputPath, force }) {
   if (force || !fs.existsSync(outputPath)) return false
 
   const postMtime = fs.statSync(filePath).mtimeMs
-  const audioMtime = fs.statSync(outputPath).mtimeMs
+  const audioStat = fs.statSync(outputPath)
+  if (audioStat.size === 0) return false
+  const audioMtime = audioStat.mtimeMs
 
   return audioMtime >= postMtime
 }
@@ -342,7 +344,16 @@ function assertEdgeTts({ skipMissingEdge }) {
     stdio: "pipe",
   })
 
-  if (result.status === 0) return true
+  if (result.status === 0) {
+    const version = `${result.stdout}${result.stderr}`.match(/\b(\d+)\.(\d+)\.(\d+)\b/)
+    if (version && (Number(version[1]) < 7 || (Number(version[1]) === 7 && Number(version[2]) < 3))) {
+      const message = `edge-tts ${version[0]} uses the obsolete handshake protocol. Version 7.3.0 or newer is required. Upgrade with: pipx upgrade edge-tts`
+      if (!skipMissingEdge) throw new Error(message)
+      console.warn(`Skipping audio generation: ${message}`)
+      return false
+    }
+    return true
+  }
 
   const message = "edge-tts is not installed or not available in PATH. Install it with: pipx install edge-tts"
 
@@ -378,14 +389,20 @@ function assertR2Config(args) {
 function generateWithEdgeTts({ text, outputPath, voice }) {
   const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), "blog-tts-"))
   const textPath = path.join(tempDir, "input.txt")
+  let stagedOutputPath
 
   try {
     fs.writeFileSync(textPath, text)
     fs.mkdirSync(path.dirname(outputPath), { recursive: true })
+    // Stage beside the destination so the final rename stays on the same filesystem.
+    stagedOutputPath = path.join(
+      fs.mkdtempSync(path.join(path.dirname(outputPath), ".tts-")),
+      "audio.mp3"
+    )
 
     const result = spawnSync(
       "edge-tts",
-      ["--voice", voice, "--file", textPath, "--write-media", outputPath],
+      ["--voice", voice, "--file", textPath, "--write-media", stagedOutputPath],
       {
         encoding: "utf8",
         stdio: "pipe",
@@ -403,7 +420,12 @@ function generateWithEdgeTts({ text, outputPath, voice }) {
           .join("\n")
       )
     }
+    if (!fs.existsSync(stagedOutputPath) || fs.statSync(stagedOutputPath).size === 0) {
+      throw new Error("edge-tts produced no audio. Existing audio was preserved.")
+    }
+    fs.renameSync(stagedOutputPath, outputPath)
   } finally {
+    if (stagedOutputPath) fs.rmSync(path.dirname(stagedOutputPath), { recursive: true, force: true })
     fs.rmSync(tempDir, { recursive: true, force: true })
   }
 }

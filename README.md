@@ -189,6 +189,17 @@ bun run deploy:comments-api
 
 生成单篇文章的朗读音频：
 
+需要 `edge-tts >= 7.3.0`（支持 Sec-MS-GEC v2 握手协议）：
+
+```bash
+pipx install 'edge-tts>=7.3.0'
+# 已安装时升级
+pipx upgrade edge-tts
+edge-tts --version
+```
+
+旧版 7.2.x 可能在 WebSocket 握手时返回 `403 Invalid response status`。生成失败不会替换已有音频；0 字节文件会在下次运行时重新生成。
+
 ```bash
 bun run generate:post-audio -- <slug> --dry-run
 bun run generate:post-audio -- <slug> --force
