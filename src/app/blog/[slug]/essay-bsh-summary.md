@@ -4,7 +4,7 @@ created_at: '2026-11-06'
 description: 凡是过往，皆为序章。人生没有白走的路，每一步都算数。
 category: 生活与随笔
 audio:
-  src: /static/audio/blog/essay-bsh-summary.mp3
+  src: https://audio.chenchangchao.com/blog/essay-bsh-summary.mp3
   provider: Edge-TTS
   voice: zh-CN-XiaoxiaoNeural
 ---

@@ -205,6 +205,14 @@ bun run generate:post-audio -- <slug> --dry-run
 bun run generate:post-audio -- <slug> --force
 ```
 
+上述命令仅用于本地试听，`public/static/audio/` 已被 Git 忽略，提交文章不会发布这些 MP3。正式发布单篇文章请使用 R2 命令，并提交它更新后的文章 frontmatter：
+
+```bash
+bun run generate:post-audio:r2 -- <slug>
+```
+
+确认 `audio.src` 指向 `https://audio.chenchangchao.com/`，且该地址返回 `200` 和 `content-type: audio/mpeg` 后再发布。
+
 批量刷新所有过期音频：
 
 ```bash
