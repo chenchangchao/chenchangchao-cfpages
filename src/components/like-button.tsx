@@ -30,8 +30,13 @@ export function LikeButton({ slug, initialLikes = 0 }: LikeButtonProps) {
     })
 
     getLikes(slug)
-      .then((nextLikes) => {
-        if (isMounted) setLikes(nextLikes)
+      .then((state) => {
+        if (!isMounted) return
+        setLikes(state.likes)
+        if (state.liked) {
+          setHasLiked(true)
+          window.localStorage.setItem(getStorageKey(slug), "1")
+        }
       })
       .catch(() => {
         // Keep the static fallback count if reading metrics is unavailable.
@@ -55,8 +60,12 @@ export function LikeButton({ slug, initialLikes = 0 }: LikeButtonProps) {
 
     startTransition(async () => {
       try {
-        const nextLikes = await addLike(slug)
-        if (typeof nextLikes === "number") setLikes(nextLikes)
+        const state = await addLike(slug)
+        setLikes(state.likes)
+        if (!state.liked) {
+          window.localStorage.removeItem(storageKey)
+          setHasLiked(false)
+        }
       } catch (error: unknown) {
         console.warn("Failed to add post like:", error)
         window.localStorage.removeItem(storageKey)

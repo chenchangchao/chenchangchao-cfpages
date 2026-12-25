@@ -97,22 +97,42 @@ GitHub Actions 中也需要配置同名 Secrets，用于构建期注入前端静
 
 点赞数据在自有云 PostgreSQL 的 `cfpages_likes` 库中，只有 Worker 访问，前端不再直连数据库。
 
-第一次在云服务器上初始化（`DATABASE_URL` 指向同实例上的任意库即可，脚本会创建 `cfpages_likes` 并建表）：
+第一次在云服务器上初始化（`DATABASE_URL` 用管理员账号，指向同实例上的任意库即可；脚本会建库、建表、建最小权限角色）：
 
 ```bash
-DATABASE_URL=postgresql://user:pass@host:port/postgres node scripts/init-likes-db.mjs
+DATABASE_URL=postgresql://postgres:pass@host:port/postgres \
+LIKES_APP_PASSWORD=<至少 32 位随机串> \
+node scripts/init-likes-db.mjs
 ```
 
-本地开发把连接串写进 `.dev.vars` 的 `DATABASE_URL`（`wrangler dev` 读取），生产环境作为 Worker Secret 保存：
+脚本建出两张表和一个只读写的角色：
+
+| 对象 | 说明 |
+| --- | --- |
+| `post_metrics` | `slug` 主键 + `likes_count`，点赞总数 |
+| `post_likes` | `(slug, visitor_id)` 主键，一人一赞的去重记录 |
+| `cfpages_app` | 只有 `post_metrics` / `post_likes` 的 `select, insert, update`，没有 `delete` 和 DDL；`public` 对这个库的 `connect` 已收回 |
+
+Worker 用的连接串要用应用角色：
+
+```txt
+postgresql://cfpages_app:<password>@host:port/cfpages_likes
+```
+
+本地开发写进 `.dev.vars` 的 `DATABASE_URL`（`wrangler dev` 读取）；生产环境在**项目根目录**执行下面命令，把同一个连接串粘进去（提示 `Enter a secret value` 时粘贴，不会回显）：
 
 ```bash
 bunx wrangler secret put DATABASE_URL
 ```
 
+没有本地 Wrangler 登录态时，也可以走 Dashboard：Workers & Pages → `chenchangchao-cfpages` → Settings → Variables and Secrets → 添加 `DATABASE_URL`，类型选 Secret。配置后需要重新部署一次才生效。
+
 Worker 侧接口：
 
-- `GET /api/likes/:slug`：返回 `{ slug, likes }`，文章不存在时返回 0。
-- `POST /api/likes/:slug`：同源校验 + 每 IP 每分钟 30 次限流后原子自增，返回 `{ slug, likes }`。
+- `GET /api/likes/:slug`：返回 `{ slug, likes, liked }`，`liked` 依据访客 cookie 判断，文章不存在时 `likes` 为 0。
+- `POST /api/likes/:slug`：同源校验 + 每 IP 每分钟 30 次限流，写入 `post_likes` 后再原子自增，返回 `{ slug, likes, liked, counted }`；同一个人重复点只返回当前值、`counted` 为 `false`。
+
+访客识别用 `cfpages_likes_visitor` 这个 HttpOnly cookie（1 年，值为随机 UUID），清空 localStorage 不能刷赞。
 
 ### 私密文章
 

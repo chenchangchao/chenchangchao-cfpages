@@ -10,6 +10,10 @@ export interface LikesEnv {
 }
 
 const SLUG_PATTERN = /^[A-Za-z0-9._-]{1,200}$/
+const UUID_PATTERN =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+const VISITOR_COOKIE = "cfpages_likes_visitor"
+const VISITOR_MAX_AGE = 60 * 60 * 24 * 365
 
 function json(body: unknown, init: ResponseInit = {}) {
   const headers = new Headers(init.headers)
@@ -22,6 +26,25 @@ function json(body: unknown, init: ResponseInit = {}) {
 function isSameOrigin(request: Request) {
   const origin = request.headers.get("Origin")
   return !origin || origin === new URL(request.url).origin
+}
+
+function getCookie(request: Request, name: string) {
+  const cookieHeader = request.headers.get("Cookie") || ""
+  for (const part of cookieHeader.split(";")) {
+    const [key, ...valueParts] = part.trim().split("=")
+    if (key === name) return valueParts.join("=")
+  }
+  return undefined
+}
+
+function visitorCookie(visitorId: string, request: Request) {
+  const secure = new URL(request.url).protocol === "https:" ? "; Secure" : ""
+  return `${VISITOR_COOKIE}=${visitorId}; Path=/; Max-Age=${VISITOR_MAX_AGE}; HttpOnly${secure}; SameSite=Lax`
+}
+
+function readVisitorId(request: Request) {
+  const value = getCookie(request, VISITOR_COOKIE)
+  return value && UUID_PATTERN.test(value) ? value : null
 }
 
 function clientFromUrl(connectionString: string) {
@@ -55,20 +78,45 @@ async function withClient<T>(
   }
 }
 
-async function readLikes(env: LikesEnv, slug: string) {
-  const result = await withClient(env, (client) =>
-    client.query<{ likes_count: number }>(
-      "select likes_count from post_metrics where slug = $1",
-      [slug]
-    )
+async function countLikes(client: Client, slug: string) {
+  const result = await client.query<{ likes_count: number }>(
+    "select likes_count from post_metrics where slug = $1",
+    [slug]
   )
 
   return result.rows[0]?.likes_count ?? 0
 }
 
-async function incrementLikes(env: LikesEnv, slug: string) {
-  const result = await withClient(env, (client) =>
-    client.query<{ likes_count: number }>(
+async function readLikes(env: LikesEnv, slug: string, visitorId: string | null) {
+  return withClient(env, async (client) => {
+    const likes = await countLikes(client, slug)
+    if (!visitorId) return { likes, liked: false }
+
+    const liked = await client.query(
+      "select 1 from post_likes where slug = $1 and visitor_id = $2",
+      [slug, visitorId]
+    )
+
+    return { likes, liked: (liked.rowCount ?? 0) > 0 }
+  })
+}
+
+async function addLike(env: LikesEnv, slug: string, visitorId: string) {
+  return withClient(env, async (client) => {
+    // post_likes 的 (slug, visitor_id) 主键保证同一个人只能计一次赞。
+    const inserted = await client.query(
+      `insert into post_likes (slug, visitor_id)
+       values ($1, $2)
+       on conflict do nothing
+       returning slug`,
+      [slug, visitorId]
+    )
+
+    if ((inserted.rowCount ?? 0) === 0) {
+      return { likes: await countLikes(client, slug), inserted: false }
+    }
+
+    const result = await client.query<{ likes_count: number }>(
       `insert into post_metrics (slug, likes_count)
        values ($1, 1)
        on conflict (slug) do update
@@ -77,9 +125,9 @@ async function incrementLikes(env: LikesEnv, slug: string) {
        returning likes_count`,
       [slug]
     )
-  )
 
-  return result.rows[0]?.likes_count ?? 1
+    return { likes: result.rows[0]?.likes_count ?? 1, inserted: true }
+  })
 }
 
 export async function handleLikes(
@@ -99,9 +147,12 @@ export async function handleLikes(
     return json({ error: "点赞服务尚未配置。" }, { status: 503 })
   }
 
+  const visitorId = readVisitorId(request)
+
   try {
     if (request.method === "GET") {
-      return json({ slug, likes: await readLikes(env, slug) })
+      const state = await readLikes(env, slug, visitorId)
+      return json({ slug, ...state })
     }
 
     if (!isSameOrigin(request)) {
@@ -119,7 +170,13 @@ export async function handleLikes(
       }
     }
 
-    return json({ slug, likes: await incrementLikes(env, slug) })
+    const nextVisitorId = visitorId ?? crypto.randomUUID()
+    const { likes, inserted } = await addLike(env, slug, nextVisitorId)
+    const headers = visitorId
+      ? undefined
+      : { "Set-Cookie": visitorCookie(nextVisitorId, request) }
+
+    return json({ slug, likes, liked: true, counted: inserted }, { headers })
   } catch (error) {
     console.error("Likes API failed:", error)
     return json({ error: "点赞服务暂时不可用。" }, { status: 503 })

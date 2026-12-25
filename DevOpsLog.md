@@ -1786,3 +1786,56 @@ DELETE /api/likes/fun_of_driving     -> 405
 - 该 Postgres 实例当前对公网开放（`0.0.0.0:8964`），建议后续在安全组/防火墙收敛来源，或改用 Cloudflare Hyperdrive 统一出口并复用连接池。
 - 点赞去重仍只靠浏览器 localStorage，换设备可重复点赞；如需严格防刷，再加 `(slug, fingerprint)` 唯一约束。
 - 评论仍走 Supabase，`NEXT_PUBLIC_SUPABASE_*` 与 `scripts/assert-public-env-inlined.mjs` 暂时不能删。
+
+### 12.6 2026-12-25 第二轮：去重、最小权限与传输加密排查
+
+#### 一人一赞（替代 localStorage 单点信任）
+
+- 新增 `post_likes(slug, visitor_id, created_at)`，主键 `(slug, visitor_id)`。
+- Worker 首次收到点赞时下发 `cfpages_likes_visitor` cookie（HttpOnly、SameSite=Lax、1 年、随机 UUID）。
+- 写入顺序：先 `insert into post_likes ... on conflict do nothing`，只有真的插入成功才给 `post_metrics` 加 1；否则返回当前计数并带 `counted:false`。
+- `GET` 也返回 `liked`，所以换标签页、清 localStorage 都不会把按钮变回「未点赞」。
+
+#### 最小权限账号
+
+- 新建 `cfpages_app`（scram-sha-256 强密码），只有 `cfpages_likes` 库的 `connect` + 两张表的 `select/insert/update`，没有 `delete`、没有 DDL。
+- `revoke connect on database cfpages_likes from public`，只保留 `cfpages_app` 和 `postgres`。
+- Worker 连接串换成 `cfpages_app`，原来的 `postgres` 超级用户口令不再出现在任何配置里。
+
+验证：app 账号可读写点赞、重复点返回 `counted:false`；`tsc`、`eslint` 通过。
+
+#### 传输加密：结论是「服务端可以开，Worker 暂时用不了」
+
+给 `ha-intelligence-pg` 生成自签证书（`postgres_data/cfpages_certs/`，10 年），`alter system set ssl = on` 后重启容器：
+
+```txt
+show ssl                              -> on
+psql ...?sslmode=require              -> pg_stat_ssl.ssl = t
+psql ...?sslmode=disable              -> 仍可连接（旧应用不受影响）
+```
+
+但 Worker 侧走 TLS 一定失败，服务端日志是 `SSL error: unexpected eof while reading`。用最小 workerd 脚本探测到根因：
+
+```txt
+SSLRequest reply: [83]                      # 服务端同意 SSL
+ERROR: The `secureTransport` socket option must be set to 'starttls' for startTls to be used.
+```
+
+`pg-cloudflare` 内部调用 `connect()` 时不带 `secureTransport: 'starttls'`，而 workerd 不允许在 `startTls()` 时再补这个选项，所以这条路径目前在 Workers 上走不通（`startTls()` 传 `secureTransport` 也无效，必须在 `connect()` 时给）。
+
+现状与后续：
+
+- 服务端保持 `ssl = on`（明文仍兼容），其他客户端可以按需强制 TLS。
+- Worker 目前用明文连库，靠「最小权限 + 强密码 + 非标准端口 + 限流」兜底。
+- 真要让 Worker 走加密链路，正确姿势是 Cloudflare Hyperdrive（Worker 连本地 Hyperdrive 端点，Cloudflare 负责到源的加密与连接池），或在 Workers VPC 里通过 tunnel 访问私网库。
+
+#### 公网暴露能收敛到什么程度
+
+- Cloudflare Workers 的出口 IP 不是固定段，**无法用安全组按 IP 白名单收敛**，这一点和自建服务器调 API 不同。
+- 所以「收敛」实际是：换最小权限角色 + 强口令 + 收回 `public` 的 connect + 应用层限流，真正的网络层隔离要等 Hyperdrive / Workers VPC。
+
+#### 顺手记一个坑
+
+清理测试数据时用了 `delete ... where slug like '__%'`，下划线在 LIKE 里是单字符通配符，等价于「匹配任意两字符开头的 slug」，把 29 篇真实数据一起删了。因为迁移刚做完、两个数据源都在，直接从 Supabase 的 `post_metrics` 重新 upsert 还原（29 篇 / 49 赞，与迁移前一致）。
+
+教训：`LIKE` 里的 `_` 是通配符；清理测试数据用精确 `=` 或 `slug in (...)`；旧的 Supabase `post_metrics` 表先别删，留作回滚源。
