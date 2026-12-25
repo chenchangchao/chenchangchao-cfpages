@@ -4,12 +4,20 @@ import * as React from "react"
 import { Gauge, Pause, Play, RotateCcw, Volume2 } from "lucide-react"
 import { cn } from "@/lib/utils"
 
+export type ArticleAudioTrack = {
+  label: string
+  src: string
+  voice?: string
+  duration?: string
+}
+
 export type ArticleAudio = {
   src: string
   title?: string
   duration?: string
   provider?: string
   voice?: string
+  tracks?: ArticleAudioTrack[]
 }
 
 type ArticleAudioPlayerProps = {
@@ -37,10 +45,38 @@ export function ArticleAudioPlayer({
   const [currentTime, setCurrentTime] = React.useState(0)
   const [duration, setDuration] = React.useState(0)
   const [playbackRate, setPlaybackRate] = React.useState(1)
+  const [activeTrackIndex, setActiveTrackIndex] = React.useState(0)
 
+  const tracks = React.useMemo<ArticleAudioTrack[]>(() => {
+    if (audio.tracks && audio.tracks.length > 0) return audio.tracks
+
+    return [
+      {
+        label: audio.title || "朗读",
+        src: audio.src,
+        voice: audio.voice,
+        duration: audio.duration,
+      },
+    ]
+  }, [audio])
+
+  const activeTrack = tracks[Math.min(activeTrackIndex, tracks.length - 1)]
   const progress = duration > 0 ? Math.min((currentTime / duration) * 100, 100) : 0
-  const displayDuration = audio.duration || formatTime(duration)
+  const displayDuration = activeTrack.duration || formatTime(duration)
   const label = audio.title || `朗读：${articleTitle}`
+  const activeVoice = activeTrack.voice || audio.voice
+
+  function selectTrack(index: number) {
+    if (index === activeTrackIndex) return
+
+    const element = audioRef.current
+    if (element) element.pause()
+
+    setActiveTrackIndex(index)
+    setCurrentTime(0)
+    setDuration(0)
+    setIsPlaying(false)
+  }
 
   React.useEffect(() => {
     const element = audioRef.current
@@ -103,13 +139,34 @@ export function ArticleAudioPlayer({
       <audio
         ref={audioRef}
         preload="metadata"
-        src={audio.src}
+        src={activeTrack.src}
         onLoadedMetadata={(event) => setDuration(event.currentTarget.duration)}
         onTimeUpdate={(event) => setCurrentTime(event.currentTarget.currentTime)}
         onPlay={() => setIsPlaying(true)}
         onPause={() => setIsPlaying(false)}
         onEnded={() => setIsPlaying(false)}
       />
+
+      {tracks.length > 1 && (
+        <div className="mb-3 flex flex-wrap items-center gap-2">
+          {tracks.map((track, index) => (
+            <button
+              key={`${track.src}-${index}`}
+              type="button"
+              onClick={() => selectTrack(index)}
+              aria-pressed={index === activeTrackIndex}
+              className={cn(
+                "rounded-full border px-3 py-1 text-xs font-medium transition-colors",
+                index === activeTrackIndex
+                  ? "border-transparent bg-foreground text-background"
+                  : "border-border/70 bg-background text-muted-foreground hover:bg-accent/50 hover:text-foreground"
+              )}
+            >
+              {track.label}
+            </button>
+          ))}
+        </div>
+      )}
 
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
         <button
@@ -132,7 +189,7 @@ export function ArticleAudioPlayer({
                 <span className="truncate">{label}</span>
               </div>
               <div className="mt-1 text-xs text-muted-foreground">
-                AI 音频朗读{audio.provider ? ` · ${audio.provider}` : ""}{audio.voice ? ` · ${audio.voice}` : ""}
+                AI 音频朗读{audio.provider ? ` · ${audio.provider}` : ""}{activeVoice ? ` · ${activeVoice}` : ""}
               </div>
             </div>
 

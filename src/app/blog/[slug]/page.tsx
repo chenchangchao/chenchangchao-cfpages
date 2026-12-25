@@ -9,7 +9,7 @@ import { ArrowLeft, Calendar, ChevronLeft, ChevronRight, History, Tag } from "lu
 import { Badge } from "@/components/ui/badge"
 import { ArticleActions } from "@/components/article-actions"
 import { CommentSection } from "@/components/comment-section"
-import { ArticleAudioPlayer, type ArticleAudio } from "@/components/article-audio-player"
+import { ArticleAudioPlayer, type ArticleAudio, type ArticleAudioTrack } from "@/components/article-audio-player"
 import { MarkdownContent } from "@/components/markdown-content"
 import { PrivatePostContent } from "@/components/private-post-content"
 
@@ -42,6 +42,32 @@ function getStringValue(value: unknown) {
   return typeof value === "string" ? value : undefined
 }
 
+function normalizeAudioTracks(value: unknown): ArticleAudioTrack[] | undefined {
+  if (!Array.isArray(value)) return undefined
+
+  const tracks = value
+    .map((item): ArticleAudioTrack | undefined => {
+      if (!item || typeof item !== "object") return undefined
+
+      const track = item as Record<string, unknown>
+      const src = getStringValue(track.src)
+      if (!src) return undefined
+
+      return {
+        label:
+          getStringValue(track.label) ||
+          getStringValue(track.voice) ||
+          "朗读",
+        src,
+        voice: getStringValue(track.voice),
+        duration: getStringValue(track.duration),
+      }
+    })
+    .filter((track): track is ArticleAudioTrack => Boolean(track))
+
+  return tracks.length > 0 ? tracks : undefined
+}
+
 function normalizeAudioFrontmatter(value: unknown): ArticleAudio | undefined {
   if (!value || typeof value !== "object" || Array.isArray(value)) return undefined
 
@@ -56,6 +82,7 @@ function normalizeAudioFrontmatter(value: unknown): ArticleAudio | undefined {
     duration: getStringValue(audio.duration),
     provider: getStringValue(audio.provider),
     voice: getStringValue(audio.voice),
+    tracks: normalizeAudioTracks(audio.tracks),
   }
 }
 

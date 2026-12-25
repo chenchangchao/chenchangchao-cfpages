@@ -9,6 +9,7 @@ const postsDir = path.join(rootDir, "src/app/blog/[slug]")
 const defaultOutputDir = path.join(rootDir, "public/static/audio/blog")
 const defaultR2OutputDir = path.join(rootDir, ".cache/audio/blog")
 const defaultVoice = "zh-CN-XiaoxiaoNeural"
+const defaultEnVoice = "en-GB-OliverNeural"
 const defaultProvider = "Edge-TTS"
 const defaultR2Prefix = "blog"
 
@@ -46,6 +47,8 @@ Options:
   --all                 Generate audio for every markdown post.
   --dry-run             Print cleaned reading text without generating audio.
   --force               Regenerate even when audio is newer than markdown.
+  --split-tracks        Bilingual posts: generate a Chinese track and an English track.
+  --voice-en <voice>    Voice for the English track. Default: ${defaultEnVoice}
   --skip-missing-edge   Skip generation when edge-tts is unavailable or fails.
   --skip-missing-r2     Skip R2 upload when R2 env is not configured.
   --out-dir <path>      Output directory. Default: public/static/audio/blog
@@ -58,6 +61,7 @@ Options:
 Examples:
   bun run generate:post-audio -- reading-note-time-management --dry-run
   bun run generate:post-audio -- reading-note-time-management --force
+  bun run generate:post-audio -- lecture-blood-toil-tears-sweat --split-tracks --upload-r2
   bun run generate:post-audio -- --all --skip-missing-edge
   bun run generate:post-audio -- --all --upload-r2 --force
 `)
@@ -69,11 +73,13 @@ function parseArgs(argv) {
     all: false,
     dryRun: false,
     force: false,
+    splitTracks: false,
     skipMissingEdge: false,
     skipMissingR2: false,
     outDir: defaultOutputDir,
     explicitOutDir: false,
     voice: process.env.EDGE_TTS_VOICE || defaultVoice,
+    voiceEn: process.env.EDGE_TTS_VOICE_EN || defaultEnVoice,
     uploadR2: false,
     r2Bucket: process.env.R2_AUDIO_BUCKET,
     r2PublicUrl: process.env.R2_AUDIO_PUBLIC_URL,
@@ -100,6 +106,17 @@ function parseArgs(argv) {
 
     if (arg === "--force") {
       args.force = true
+      continue
+    }
+
+    if (arg === "--split-tracks") {
+      args.splitTracks = true
+      continue
+    }
+
+    if (arg === "--voice-en") {
+      args.voiceEn = argv[index + 1] || args.voiceEn
+      index += 1
       continue
     }
 
@@ -309,6 +326,54 @@ function buildTextForSpeech(content) {
   return stripMarkdownForSpeech(content)
 }
 
+function countCjkCharacters(text) {
+  return (text.match(/[\u3400-\u4dbf\u4e00-\u9fff]/g) || []).length
+}
+
+function countLatinLetters(text) {
+  return (text.match(/[A-Za-z]/g) || []).length
+}
+
+function stripStandaloneHtmlBlocks(content) {
+  return content
+    .replace(/<figure[\s\S]*?<\/figure>/gi, " ")
+    .replace(/<video[\s\S]*?<\/video>/gi, " ")
+    .replace(/<div[\s\S]*?<\/div>/gi, " ")
+    .replace(/<table[\s\S]*?<\/table>/gi, " ")
+}
+
+// Bilingual posts interleave Chinese translation and English original; splitting by
+// paragraph (and by line inside mixed blocks, e.g. a bilingual pull quote) lets each
+// language be read by a voice that actually speaks it.
+function splitBilingualContent(content) {
+  const blocks = stripStandaloneHtmlBlocks(content)
+    .split(/\n{2,}/)
+    .map((block) => block.trim())
+    .filter(Boolean)
+
+  const zhBlocks = []
+  const enBlocks = []
+
+  for (const block of blocks) {
+    const zhLines = []
+    const enLines = []
+
+    for (const line of block.split("\n").map((item) => item.trim()).filter(Boolean)) {
+      const cjkCount = countCjkCharacters(line)
+      const latinCount = countLatinLetters(line)
+
+      if (cjkCount === 0 && latinCount === 0) continue
+      if (latinCount > cjkCount) enLines.push(line)
+      else zhLines.push(line)
+    }
+
+    if (zhLines.length > 0) zhBlocks.push(zhLines.join("\n"))
+    if (enLines.length > 0) enBlocks.push(enLines.join("\n"))
+  }
+
+  return { zh: zhBlocks.join("\n\n"), en: enBlocks.join("\n\n") }
+}
+
 function getAudioPath(outDir, slug) {
   return path.join(outDir, `${slug}.mp3`)
 }
@@ -386,6 +451,23 @@ function assertR2Config(args) {
   throw new Error(message)
 }
 
+const ttsAttempts = 3
+
+function sleepSync(seconds) {
+  Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, seconds * 1000)
+}
+
+function runEdgeTts({ voice, textPath, stagedOutputPath }) {
+  return spawnSync(
+    "edge-tts",
+    ["--voice", voice, "--file", textPath, "--write-media", stagedOutputPath],
+    {
+      encoding: "utf8",
+      stdio: "pipe",
+    }
+  )
+}
+
 function generateWithEdgeTts({ text, outputPath, voice }) {
   const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), "blog-tts-"))
   const textPath = path.join(tempDir, "input.txt")
@@ -400,14 +482,23 @@ function generateWithEdgeTts({ text, outputPath, voice }) {
       "audio.mp3"
     )
 
-    const result = spawnSync(
-      "edge-tts",
-      ["--voice", voice, "--file", textPath, "--write-media", stagedOutputPath],
-      {
-        encoding: "utf8",
-        stdio: "pipe",
+    // The Microsoft endpoint intermittently answers with no audio for a long request;
+    // retry a few times before failing the whole post.
+    let result
+    for (let attempt = 1; attempt <= ttsAttempts; attempt += 1) {
+      fs.rmSync(stagedOutputPath, { force: true })
+      result = runEdgeTts({ voice, textPath, stagedOutputPath })
+
+      const producedAudio =
+        fs.existsSync(stagedOutputPath) && fs.statSync(stagedOutputPath).size > 0
+
+      if (result.status === 0 && producedAudio) break
+
+      if (attempt < ttsAttempts) {
+        console.warn(`⚠️  edge-tts attempt ${attempt}/${ttsAttempts} failed for ${path.basename(outputPath)}. Retrying...`)
+        sleepSync(6 * attempt)
       }
-    )
+    }
 
     if (result.status !== 0) {
       throw new Error(
@@ -486,15 +577,15 @@ function runWranglerR2Put({ bucket, key, filePath }) {
   }
 }
 
-function writeAudioFrontmatter({ filePath, source, audioSrc, voice }) {
-  const nextSource = matter.stringify(source.content, {
-    ...source.data,
-    audio: {
-      src: audioSrc,
-      provider: defaultProvider,
-      voice,
+function writeAudioFrontmatter({ filePath, source, audio }) {
+  const nextSource = matter.stringify(
+    source.content,
+    {
+      ...source.data,
+      audio,
     },
-  })
+    { lineWidth: -1 }
+  )
 
   fs.writeFileSync(filePath, nextSource)
 }
@@ -511,7 +602,16 @@ function processPost({ filePath, args }) {
     return { skipped: true }
   }
 
-  const text = buildTextForSpeech(source.content)
+  const splitContent = args.splitTracks ? splitBilingualContent(source.content) : undefined
+  const splitText = splitContent
+    ? {
+        zh: buildTextForSpeech(splitContent.zh),
+        en: buildTextForSpeech(splitContent.en),
+      }
+    : undefined
+  const useSplitTracks = Boolean(splitText && splitText.zh && splitText.en)
+
+  const text = useSplitTracks ? splitText.zh : buildTextForSpeech(source.content)
   const outputPath = getAudioPath(args.outDir, slug)
   const audioSrc = args.uploadR2 ? getR2PublicSrc(args, slug) : getPublicSrc(outputPath)
   const currentAudioSrc = getStringValue(source.data.audio?.src)
@@ -519,7 +619,12 @@ function processPost({ filePath, args }) {
 
   console.log(`\nPost: ${slug}`)
   console.log(`Title: ${title}`)
-  console.log(`Characters: ${text.length}`)
+  if (useSplitTracks) {
+    console.log(`Characters (zh track): ${text.length}`)
+    console.log(`Characters (en track): ${splitText.en.length}`)
+  } else {
+    console.log(`Characters: ${text.length}`)
+  }
 
   if (!text) {
     console.log("Skipped: no readable content.")
@@ -529,7 +634,23 @@ function processPost({ filePath, args }) {
   if (args.dryRun) {
     console.log("\nPreview:")
     console.log(text)
+
+    if (useSplitTracks) {
+      console.log("\nPreview (English track):")
+      console.log(splitText.en)
+    }
     return { skipped: true }
+  }
+
+  if (useSplitTracks) {
+    return generateBilingualTracks({
+      filePath,
+      source,
+      slug,
+      args,
+      zhText: text,
+      enText: splitText.en,
+    })
   }
 
   const audioFresh = isAudioFresh({ filePath, outputPath, force: args.force })
@@ -568,12 +689,78 @@ function processPost({ filePath, args }) {
   writeAudioFrontmatter({
     filePath,
     source,
-    audioSrc,
-    voice: args.voice,
+    audio: {
+      src: audioSrc,
+      provider: defaultProvider,
+      voice: args.voice,
+    },
   })
 
   console.log(`Audio written: ${outputPath}`)
   console.log(`Public src: ${audioSrc}`)
+  return { generated: true }
+}
+
+function generateBilingualTracks({ filePath, source, slug, args, zhText, enText }) {
+  const enSlug = `${slug}-en`
+  const zhOutputPath = getAudioPath(args.outDir, slug)
+  const enOutputPath = getAudioPath(args.outDir, enSlug)
+  const zhAudioSrc = args.uploadR2 ? getR2PublicSrc(args, slug) : getPublicSrc(zhOutputPath)
+  const enAudioSrc = args.uploadR2 ? getR2PublicSrc(args, enSlug) : getPublicSrc(enOutputPath)
+  const zhFresh = isAudioFresh({ filePath, outputPath: zhOutputPath, force: args.force })
+  const enFresh = isAudioFresh({ filePath, outputPath: enOutputPath, force: args.force })
+  const hasTracksFrontmatter =
+    Array.isArray(source.data.audio?.tracks) && source.data.audio.tracks.length >= 2
+
+  if (zhFresh && enFresh && hasTracksFrontmatter) {
+    console.log(`Fresh: ${zhAudioSrc} + ${enAudioSrc}`)
+    return { skipped: true }
+  }
+
+  try {
+    if (!zhFresh) {
+      generateWithEdgeTts({ text: zhText, outputPath: zhOutputPath, voice: args.voice })
+    }
+    if (!enFresh) {
+      generateWithEdgeTts({ text: enText, outputPath: enOutputPath, voice: args.voiceEn })
+    }
+  } catch (error) {
+    if (!args.skipMissingEdge) throw error
+
+    console.warn(`Skipped: edge-tts failed for ${slug}.`)
+    console.warn(summarizeError(error))
+    return { skipped: true }
+  }
+
+  if (args.uploadR2) {
+    for (const [keySlug, trackPath] of [
+      [slug, zhOutputPath],
+      [enSlug, enOutputPath],
+    ]) {
+      const key = getR2Key(args, keySlug)
+      runWranglerR2Put({ bucket: args.r2Bucket, key, filePath: trackPath })
+      console.log(`Uploaded R2: ${args.r2Bucket}/${key}`)
+    }
+  }
+
+  writeAudioFrontmatter({
+    filePath,
+    source,
+    audio: {
+      src: zhAudioSrc,
+      provider: defaultProvider,
+      voice: args.voice,
+      tracks: [
+        { label: "中文译文", src: zhAudioSrc, voice: args.voice },
+        { label: "English original", src: enAudioSrc, voice: args.voiceEn },
+      ],
+    },
+  })
+
+  console.log(`Audio written: ${zhOutputPath}`)
+  console.log(`Audio written: ${enOutputPath}`)
+  console.log(`Public src: ${zhAudioSrc}`)
+  console.log(`Public src: ${enAudioSrc}`)
   return { generated: true }
 }
 

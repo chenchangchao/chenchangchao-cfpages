@@ -1,8 +1,7 @@
 ---
 title: 演讲｜丘吉尔｜鲜血、辛劳、眼泪与汗水
 created_at: '2026-12-25'
-description: >-
-  1940 年 5 月 13 日，丘吉尔就任首相后的首次下议院演说。中英对照全文，附朗读音频。
+description: 1940 年 5 月 13 日，丘吉尔就任首相后的首次下议院演说。中英对照全文，附朗读音频。
 category: 名人演讲
 tags:
   - 丘吉尔
@@ -13,7 +12,16 @@ audio:
   src: 'https://audio.chenchangchao.com/blog/lecture-blood-toil-tears-sweat.mp3'
   provider: Edge-TTS
   voice: zh-CN-XiaoxiaoNeural
-  duration: '10:17'
+  duration: '5:26'
+  tracks:
+    - label: 中文译文
+      src: 'https://audio.chenchangchao.com/blog/lecture-blood-toil-tears-sweat.mp3'
+      voice: zh-CN-XiaoxiaoNeural
+      duration: '5:26'
+    - label: English original
+      src: 'https://audio.chenchangchao.com/blog/lecture-blood-toil-tears-sweat-en.mp3'
+      voice: en-GB-OliverNeural
+      duration: '3:54'
 ---
 <figure class="my-8 flex flex-col items-center">
   <img
@@ -38,7 +46,7 @@ audio:
 >
 > 我所能奉献的，唯有热血、辛劳、眼泪与汗水。
 
-**阅读提示**：以下按段落对照，正文为中文译文，淡色引用块为英文原文；页面顶部可直接听全文朗读。
+**阅读提示**：以下按段落对照，正文为中文译文，淡色引用块为英文原文。页面顶部的朗读音频有两条轨道——「中文译文」用温晓晓朗读，「English original」用英式音色 Oliver 只读英文原文，可直接切换来练听力。
 
 ## 一 · 动议
 

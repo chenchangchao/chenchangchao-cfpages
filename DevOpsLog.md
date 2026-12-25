@@ -1962,3 +1962,54 @@ select count(pg_terminate_backend(pid)) from pg_stat_activity where usename = 'c
 ```
 
 清理后 `GET /api/likes/...` 仍返回 200，Hyperdrive 自动重连，无需重启 Worker。
+
+## 13. 2026-12-25：双语文章的双音轨朗读
+
+中文音色读英文段落口音很重（`zh-CN-XiaoxiaoNeural` 读丘吉尔演讲尤其明显）。解决办法是让中英各走一条音轨，用各自语言的音色，播放器里可以切换。
+
+### 13.1 数据约定
+
+`audio` 增加可选 `tracks` 数组，`audio.src` 仍指向默认（中文）轨道，老文章不受影响：
+
+```yaml
+audio:
+  src: 'https://audio.chenchangchao.com/blog/<slug>.mp3'
+  provider: Edge-TTS
+  voice: zh-CN-XiaoxiaoNeural
+  duration: '5:26'
+  tracks:
+    - label: 中文译文
+      src: 'https://audio.chenchangchao.com/blog/<slug>.mp3'
+      voice: zh-CN-XiaoxiaoNeural
+      duration: '5:26'
+    - label: English original
+      src: 'https://audio.chenchangchao.com/blog/<slug>-en.mp3'
+      voice: en-GB-OliverNeural
+      duration: '3:54'
+```
+
+`schema`：`src/components/article-audio-player.tsx` 的 `ArticleAudio` / `ArticleAudioTrack`；解析在 `src/app/blog/[slug]/page.tsx` 的 `normalizeAudioTracks`。没有 `tracks` 时播放器只渲染单轨，接口保持兼容。
+
+### 13.2 生成命令
+
+```bash
+bun run generate:post-audio:r2 -- <slug> --split-tracks --force
+```
+
+- `--split-tracks`：按段落（以及混合引用块里的行）判断语言，中文段进 `<slug>.mp3`，英文段进 `<slug>-en.mp3`，分别用 `--voice`（默认晓晓）和 `--voice-en`（默认 `en-GB-OliverNeural`）合成。
+- 判断规则：一行里拉丁字母数 > 中日韩字符数就算英文行；`<figure>` / `<div>` 等纯 HTML 块整体丢弃，不会把图注念进去。
+- 生成完自动上传两条对象并回写 `tracks`。
+
+### 13.3 两个坑
+
+1. **edge-tts 偶发 `NoAudioReceived`**：微软接口对连续请求会间歇性返回空音频，同一段文字重试就能成功，不是文本问题。脚本里已加 3 次重试（间隔 6s、12s），失败才计入跳过。
+2. **gray-matter 默认按 80 列折行**，长 URL 会被写成 `src: >-` 折行形式。`writeAudioFrontmatter` 已改为 `matter.stringify(..., { lineWidth: -1 })`，保持单引号单行，和站内其他文章一致。
+
+### 13.4 验证
+
+```bash
+curl -sI https://audio.chenchangchao.com/blog/<slug>.mp3     # 200 audio/mpeg
+curl -sI https://audio.chenchangchao.com/blog/<slug>-en.mp3  # 200 audio/mpeg
+```
+
+页面 `<audio>` 旁应出现两枚轨道按钮，切换后时长、音色说明跟着变。
