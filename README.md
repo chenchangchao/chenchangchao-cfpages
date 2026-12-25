@@ -119,7 +119,27 @@ Worker 用的连接串要用应用角色：
 postgresql://cfpages_app:<password>@host:port/cfpages_likes
 ```
 
-本地开发写进 `.dev.vars` 的 `DATABASE_URL`（`wrangler dev` 读取）；生产环境在**项目根目录**执行下面命令，把同一个连接串粘进去（提示 `Enter a secret value` 时粘贴，不会回显）：
+生产环境通过 **Cloudflare Hyperdrive** 连库（`wrangler.toml` 里的 `[[hyperdrive]]` 绑定 `HYPERDRIVE`，配置名 `cfpages-likes`）：Worker 只连 Hyperdrive 的本地端点，连接池和 Cloudflare → 源库的 TLS 都由 Cloudflare 负责，查询缓存已关闭以保证点赞数实时。
+
+创建/更新 Hyperdrive（需要账号有 Hyperdrive 权限）：
+
+```bash
+bunx wrangler hyperdrive create cfpages-likes \
+  --origin-host <host> --origin-port <port> --database cfpages_likes \
+  --origin-user cfpages_app --origin-password <password> \
+  --sslmode require --caching-disabled --origin-connection-limit 5 \
+  --binding HYPERDRIVE --update-config
+```
+
+`--update-config` 偶尔不会写回配置，没生效时手动加：
+
+```toml
+[[hyperdrive]]
+binding = "HYPERDRIVE"
+id = "<hyperdrive-id>"
+```
+
+有 `HYPERDRIVE` 绑定时 Worker 优先用它，`DATABASE_URL` 只作为本地 `wrangler dev` 和排障兜底（本地不加 hyperdrive 绑定，直接连 `.dev.vars` 里的 `DATABASE_URL`）：
 
 ```bash
 bunx wrangler secret put DATABASE_URL

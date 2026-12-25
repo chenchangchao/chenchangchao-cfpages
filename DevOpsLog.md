@@ -1857,3 +1857,56 @@ POST 跨源 Origin                    -> 403
 冒烟数据随后按精确 slug 删除，库内仍是 29 篇 / 49 个赞、`post_likes` 为空。
 
 遗留待办：`cfpages_app` 口令已在聊天与终端记录中出现过一次，如需轮换，`scripts/init-likes-db.mjs` 带 `LIKES_APP_PASSWORD=<新口令>` 重跑即可，再 `wrangler secret put DATABASE_URL` 覆盖。
+
+### 12.7 2026-12-25 第三轮：接入 Cloudflare Hyperdrive
+
+#### 为什么上 Hyperdrive
+
+上一轮发现 workerd + `pg-cloudflare` 无法走 TLS（`connect()` 不带 `secureTransport: 'starttls'` 就被拒），Worker 到源库是明文。Hyperdrive 把这段接管：Worker 连本地端点，Cloudflare 负责连接池、以及到源库的 TLS。
+
+```txt
+浏览器 --HTTPS--> Worker --本地端点--> Hyperdrive --TLS--> 101.42.36.178:8964 (cfpages_likes)
+```
+
+#### 配置
+
+```bash
+bunx wrangler hyperdrive create cfpages-likes \
+  --origin-host 101.42.36.178 --origin-port 8964 --database cfpages_likes \
+  --origin-user cfpages_app --origin-password <app-password> \
+  --sslmode require --caching-disabled --origin-connection-limit 5 \
+  --binding HYPERDRIVE --update-config
+```
+
+- Hyperdrive ID：`f7e7f7cd72c04d119dbc79e80d7e7a85`
+- `--caching-disabled`：Hyperdrive 默认缓存 SELECT 结果（最长 60s），会让「刚点完赞刷新变少」，点赞场景必须关。
+- `--origin-connection-limit`：合法区间是 5–20，填 3 会直接报错 `Invalid connection limit specified: (3)`。
+- `--sslmode require`：源库是自签证书，`require` 只加密不校验证书，正好可用；要校验得用 `verify-ca` + `--ca-certificate-id` 上传自签 CA。
+- `--update-config` 这次**没有**把绑定写进 `wrangler.toml`，手动补的 `[[hyperdrive]]`。
+
+#### 代码改动
+
+`worker/likes.ts` 新增 `resolveConnectionString()`：有 `HYPERDRIVE` 绑定就用 `env.HYPERDRIVE.connectionString`，否则回落到 `DATABASE_URL`。本地 `wrangler.dev.toml` 不加 hyperdrive 绑定，开发时仍直连 `.dev.vars`。
+
+#### 验证
+
+```txt
+GET  /api/likes/fun_of_driving   -> 200 {"likes":4,"liked":false}
+POST 临时 slug                   -> 200 {"likes":1,"counted":true} + Set-Cookie
+POST 同 cookie                   -> {"likes":1,"counted":false}
+GET  带 cookie                   -> {"liked":true}
+```
+
+源库侧确认链路真的加密了：
+
+```sql
+select usename, client_addr, ssl from pg_stat_activity ... where usename='cfpages_app';
+-- cfpages_app | 172.71.244.84 (Cloudflare) | t
+```
+
+`wrangler hyperdrive get f7e7f7cd72c04d119dbc79e80d7e7a85` 显示 `caching.disabled = true`、`mtls.sslmode = require`、`origin_connection_limit = 5`。
+
+#### 注意
+
+- Hyperdrive 是账号级资源，GitHub Actions 用的 `CLOUDFLARE_API_TOKEN` 需要包含 Hyperdrive 的读权限，否则 CI 部署会因为解析绑定失败；如果 CI 报权限错误，去 token 里补 `Account → Hyperdrive → Read`。
+- 之后想更彻底地把库从公网撤掉，可以配 Workers VPC（cloudflared tunnel + `--service-id`），Hyperdrive 直接走私网。

@@ -4,8 +4,13 @@ interface RateLimiterBinding {
   limit(options: { key: string }): Promise<{ success: boolean }>
 }
 
+interface HyperdriveBinding {
+  connectionString: string
+}
+
 export interface LikesEnv {
   DATABASE_URL?: string
+  HYPERDRIVE?: HyperdriveBinding
   LIKES_RATE_LIMITER?: RateLimiterBinding
 }
 
@@ -47,6 +52,11 @@ function readVisitorId(request: Request) {
   return value && UUID_PATTERN.test(value) ? value : null
 }
 
+function resolveConnectionString(env: LikesEnv) {
+  // 有 Hyperdrive 绑定就走它：连接串指向 Worker 本地端点，连接池和到源库的 TLS 都由 Cloudflare 处理。
+  return env.HYPERDRIVE?.connectionString || env.DATABASE_URL
+}
+
 function clientFromUrl(connectionString: string) {
   const url = new URL(connectionString)
   const sslMode = url.searchParams.get("sslmode")
@@ -68,7 +78,8 @@ async function withClient<T>(
   env: LikesEnv,
   run: (client: Client) => Promise<T>
 ) {
-  const client = clientFromUrl(env.DATABASE_URL as string)
+  const connectionString = resolveConnectionString(env) as string
+  const client = clientFromUrl(connectionString)
   await client.connect()
 
   try {
@@ -143,7 +154,7 @@ export async function handleLikes(
     return json({ error: "不支持的请求。" }, { status: 405 })
   }
 
-  if (!env.DATABASE_URL) {
+  if (!resolveConnectionString(env)) {
     return json({ error: "点赞服务尚未配置。" }, { status: 503 })
   }
 
