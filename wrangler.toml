@@ -1,12 +1,13 @@
 name = "chenchangchao-cfpages"
 compatibility_date = "2026-06-09"
+compatibility_flags = ["nodejs_compat"]
 main = "./worker/index.ts"
 
 [assets]
 directory = "./out"
 binding = "ASSETS"
 not_found_handling = "404-page"
-run_worker_first = [ "/api/private-posts/*" ]
+run_worker_first = [ "/api/private-posts/*", "/api/likes/*" ]
 
 [[r2_buckets]]
 binding = "PRIVATE_POSTS"
@@ -18,4 +19,13 @@ namespace_id = "31001"
 
   [ratelimits.simple]
   limit = 8
+  period = 60
+
+# 点赞写入限流（按 IP + slug 计数），需要 DATABASE_URL secret。
+[[ratelimits]]
+name = "LIKES_RATE_LIMITER"
+namespace_id = "31002"
+
+  [ratelimits.simple]
+  limit = 30
   period = 60

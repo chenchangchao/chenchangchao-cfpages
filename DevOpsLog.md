@@ -1741,3 +1741,48 @@ console: 0 errors, 0 warnings
 - 移动端 fixed 元素要特别注意 z-index；header 应该永远高于装饰动画。
 - `prefers-reduced-motion: reduce` 下应隐藏动画，尊重用户系统设置。
 - `bun run build` 会触发图片优化脚本，可能带出 `public/static/images/*.webp` 的二进制改动；这类改动和外观设置功能本身无关，需要提交前单独判断是否保留。
+
+## 12. 2026-12-25：点赞从 Supabase 迁移到自有云 PostgreSQL
+
+### 12.1 背景
+
+原点赞链路是「浏览器 → Supabase REST/RPC」：前端用 anon key 直连 `post_metrics` 表并调用 `increment_likes` RPC。这样静态站也能点赞，但数据库完全暴露给前端，且点赞数据散落在 Supabase 项目里。目标改成写入自有云数据库（`DATABASE_URL` 所在实例），并且单独建库。
+
+### 12.2 新架构
+
+```txt
+浏览器 → /api/likes/:slug（同源 Worker 路由） → pg（cloudflare:sockets） → cfpages_likes.post_metrics
+```
+
+- 数据库：云服务器 `101.42.36.178:8964` 上的独立库 `cfpages_likes`，表 `post_metrics(slug pk, likes_count, created_at, updated_at)`。
+- 写入：`insert ... on conflict (slug) do update set likes_count = post_metrics.likes_count + 1 returning likes_count`，单语句原子自增，不需要 RPC。
+- 代码：`worker/likes.ts` + `worker/index.ts` 路由，`wrangler.toml` 增加 `compatibility_flags = ["nodejs_compat"]`、`run_worker_first` 加 `/api/likes/*`、`LIKES_RATE_LIMITER`（30 次/60 秒，键为 `slug:IP`）。
+- 前端：`src/lib/likes.ts` 改为 `fetch('/api/likes/<slug>')`，`like-button.tsx` 无需改动；localStorage 去重逻辑保留。
+- 历史数据：通过 Supabase REST 导出 `post_metrics`，按 slug upsert 进新库（29 篇文章 / 49 个赞）。
+
+### 12.3 为什么把连接放在 Worker 而不是前端
+
+Postgres 不能用 HTTP 直接从浏览器连。Worker 里用 `pg` + `pg-cloudflare`（Cloudflare 提供的 socket 垫片）通过 TCP 连库，连接串只存在于 Worker secret 与本地 `.dev.vars`，静态包里只剩同源相对路径。
+
+### 12.4 验证记录
+
+本地 `wrangler dev --config wrangler.dev.toml`（workerd 同样是 Cloudflare 运行时，走的是同一条 socket 路径）：
+
+```txt
+GET  /api/likes/fun_of_driving      -> {"likes":4}      迁移数据正确
+GET  /api/likes/__test__            -> {"likes":0}      缺省为 0
+POST 同源                            -> 1 → 2 → 3 …      并发 5 次后计数准确递增
+POST 跨源 Origin                     -> 403
+GET  /api/likes/..%2Fetc            -> 400
+DELETE /api/likes/fun_of_driving     -> 405
+连续 33 次 POST                      -> 30×200 + 3×429   限流生效
+```
+
+`bunx tsc --noEmit`、`bun run lint` 均通过。
+
+### 12.5 后续注意
+
+- 部署后必须在 Worker 上配置 `DATABASE_URL` secret，否则接口返回 503、前端保留静态兜底数字（按钮提示「稍后再试」）。
+- 该 Postgres 实例当前对公网开放（`0.0.0.0:8964`），建议后续在安全组/防火墙收敛来源，或改用 Cloudflare Hyperdrive 统一出口并复用连接池。
+- 点赞去重仍只靠浏览器 localStorage，换设备可重复点赞；如需严格防刷，再加 `(slug, fingerprint)` 唯一约束。
+- 评论仍走 Supabase，`NEXT_PUBLIC_SUPABASE_*` 与 `scripts/assert-public-env-inlined.mjs` 暂时不能删。

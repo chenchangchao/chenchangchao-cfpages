@@ -1,3 +1,5 @@
 # 仅用于本地开发。复制为 .dev.vars 后填写，不要提交真实值。
 PRIVATE_POST_PASSWORD=
 PRIVATE_POST_SESSION_SECRET=
+# 点赞 API 使用的自有云数据库（cfpages_likes 库），生产环境用 `wrangler secret put DATABASE_URL` 配置。
+DATABASE_URL=

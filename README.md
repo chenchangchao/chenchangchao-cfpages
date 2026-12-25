@@ -2,7 +2,7 @@
 
 陈常超的个人网站，记录 AI 应用开发、阅读笔记、生活随笔、照片画廊与项目实践。
 
-站点采用 Next.js App Router 静态导出，部署到 Cloudflare Workers Static Assets；互动能力使用 Supabase 与独立 Cloudflare Worker API 承载。
+站点采用 Next.js App Router 静态导出，部署到 Cloudflare Workers Static Assets；点赞由同一 Worker 的 `/api/likes/*` 接口写入自有云 PostgreSQL（`cfpages_likes` 库），评论仍使用 Supabase 与独立 Cloudflare Worker API。
 
 ## 功能
 
@@ -22,7 +22,7 @@
 - Styling：Tailwind CSS、shadcn/ui 风格组件
 - Content：Markdown、`gray-matter`、`marked`
 - Search：`cmdk`、`fuse.js`
-- Database：Supabase PostgreSQL
+- Database：自有云 PostgreSQL（点赞，`cfpages_likes` 库）、Supabase PostgreSQL（评论）
 - Deploy：GitHub Actions、Cloudflare Workers Static Assets、Wrangler
 
 ## 项目结构
@@ -92,6 +92,27 @@ NEXT_PUBLIC_SUPABASE_ANON_KEY=
 ```
 
 GitHub Actions 中也需要配置同名 Secrets，用于构建期注入前端静态包。
+
+### 点赞数据库
+
+点赞数据在自有云 PostgreSQL 的 `cfpages_likes` 库中，只有 Worker 访问，前端不再直连数据库。
+
+第一次在云服务器上初始化（`DATABASE_URL` 指向同实例上的任意库即可，脚本会创建 `cfpages_likes` 并建表）：
+
+```bash
+DATABASE_URL=postgresql://user:pass@host:port/postgres node scripts/init-likes-db.mjs
+```
+
+本地开发把连接串写进 `.dev.vars` 的 `DATABASE_URL`（`wrangler dev` 读取），生产环境作为 Worker Secret 保存：
+
+```bash
+bunx wrangler secret put DATABASE_URL
+```
+
+Worker 侧接口：
+
+- `GET /api/likes/:slug`：返回 `{ slug, likes }`，文章不存在时返回 0。
+- `POST /api/likes/:slug`：同源校验 + 每 IP 每分钟 30 次限流后原子自增，返回 `{ slug, likes }`。
 
 ### 私密文章
 
@@ -262,6 +283,7 @@ curl -I https://audio.chenchangchao.com/blog/example.mp3
 其中包括：
 
 - Supabase 点赞与 public env 构建期注入
+- 2026-12-25 点赞从 Supabase 迁移到自有 PostgreSQL（`cfpages_likes`）
 - Cloudflare Workers Static Assets 部署
 - GitHub Actions 与 Cloudflare 双构建冲突排查
 - Supabase 用户评论管理与独立 Worker API 部署

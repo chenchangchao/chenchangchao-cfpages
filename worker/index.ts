@@ -1,3 +1,5 @@
+import { handleLikes } from "./likes"
+
 interface PrivatePostObject {
   text(): Promise<string>
 }
@@ -18,8 +20,10 @@ interface Env {
   ASSETS?: AssetBinding
   PRIVATE_POSTS: PrivatePostsBucket
   PRIVATE_POST_UNLOCK_RATE_LIMITER: RateLimiterBinding
+  LIKES_RATE_LIMITER?: RateLimiterBinding
   PRIVATE_POST_PASSWORD: string
   PRIVATE_POST_SESSION_SECRET: string
+  DATABASE_URL?: string
 }
 
 type SessionPayload = {
@@ -230,6 +234,11 @@ const worker = {
 
     if (match) {
       return handlePrivatePost(request, env, match[1], match[2])
+    }
+
+    const likesMatch = url.pathname.match(/^\/api\/likes\/([^/]+)\/?$/)
+    if (likesMatch) {
+      return handleLikes(request, env, decodeURIComponent(likesMatch[1]))
     }
 
     if (env.ASSETS) return env.ASSETS.fetch(request)

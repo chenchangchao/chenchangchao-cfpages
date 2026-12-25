@@ -1,32 +1,37 @@
-import { getSupabaseClient } from "@/lib/supabase-client"
+type LikesResponse = {
+  likes?: number
+  error?: string
+}
 
-type LikesRow = {
-  likes_count: number
+function likesApiPath(slug: string) {
+  return `/api/likes/${encodeURIComponent(slug)}`
+}
+
+async function parseLikesResponse(response: Response): Promise<number | null> {
+  if (!response.ok) {
+    const data = (await response.json().catch(() => null)) as LikesResponse | null
+    throw new Error(data?.error || `Likes request failed: ${response.status}`)
+  }
+
+  const data = (await response.json()) as LikesResponse
+  return typeof data.likes === "number" ? data.likes : null
 }
 
 export async function getLikes(slug: string) {
-  const supabase = getSupabaseClient()
-  const { data, error } = await supabase
-    .from("post_metrics")
-    .select("likes_count")
-    .eq("slug", slug)
-    .maybeSingle()
+  const response = await fetch(likesApiPath(slug), {
+    headers: { Accept: "application/json" },
+    cache: "no-store",
+  })
 
-  if (error) throw error
-
-  return (data as LikesRow | null)?.likes_count ?? 0
+  return (await parseLikesResponse(response)) ?? 0
 }
 
 export async function addLike(slug: string) {
-  const supabase = getSupabaseClient()
-  const { data, error } = await supabase.rpc(
-    "increment_likes" as never,
-    { page_slug: slug } as never
-  )
+  const response = await fetch(likesApiPath(slug), {
+    method: "POST",
+    headers: { Accept: "application/json" },
+    cache: "no-store",
+  })
 
-  if (error) throw error
-
-  if (typeof data === "number") return data
-
-  return null
+  return parseLikesResponse(response)
 }
