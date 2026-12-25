@@ -1839,3 +1839,21 @@ ERROR: The `secureTransport` socket option must be set to 'starttls' for startTl
 清理测试数据时用了 `delete ... where slug like '__%'`，下划线在 LIKE 里是单字符通配符，等价于「匹配任意两字符开头的 slug」，把 29 篇真实数据一起删了。因为迁移刚做完、两个数据源都在，直接从 Supabase 的 `post_metrics` 重新 upsert 还原（29 篇 / 49 赞，与迁移前一致）。
 
 教训：`LIKE` 里的 `_` 是通配符；清理测试数据用精确 `=` 或 `slug in (...)`；旧的 Supabase `post_metrics` 表先别删，留作回滚源。
+
+#### 上线验证（2026-12-25）
+
+Secret 配置：在项目根目录 `bunx wrangler secret put DATABASE_URL`，粘贴 `postgresql://cfpages_app:...@101.42.36.178:8964/cfpages_likes`（明文，不带 `sslmode`），wrangler 会自动上传新版本，无需额外 deploy。
+
+线上实测（`https://chenchangchao.com`）：
+
+```txt
+GET  /api/likes/fun_of_driving      -> 200 {"likes":4,"liked":false}
+POST /api/likes/<smoke>             -> 200 Set-Cookie ... HttpOnly; Secure; SameSite=Lax  {"likes":1,"counted":true}
+POST 同 cookie                      -> {"likes":1,"counted":false}
+GET  带 cookie                      -> {"liked":true}
+POST 跨源 Origin                    -> 403
+```
+
+冒烟数据随后按精确 slug 删除，库内仍是 29 篇 / 49 个赞、`post_likes` 为空。
+
+遗留待办：`cfpages_app` 口令已在聊天与终端记录中出现过一次，如需轮换，`scripts/init-likes-db.mjs` 带 `LIKES_APP_PASSWORD=<新口令>` 重跑即可，再 `wrangler secret put DATABASE_URL` 覆盖。
