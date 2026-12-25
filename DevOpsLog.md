@@ -1953,4 +1953,12 @@ printf '%s' "postgresql://cfpages_app:<新口令>@host:port/cfpages_likes" | bun
 线上 POST + 同 cookie 再点   -> counted:true / counted:false
 ```
 
-注意 `wrangler hyperdrive update` 偶发 `fetch failed`（网络抖动），重试一次即可；Hyperdrive 里已认证的老连接会保留到自然回收，不影响安全性，因为新会话必须用新口令。
+注意 `wrangler hyperdrive update` 偶发 `fetch failed`（网络抖动），重试一次即可。
+
+轮换后旧口令建立的长连接**不会自动断开**（Hyperdrive 侧连接池复用），2026-12-25 手动清理过一次，标准做法是终止 `cfpages_app` 的全部会话，让它用新口令重连：
+
+```sql
+select count(pg_terminate_backend(pid)) from pg_stat_activity where usename = 'cfpages_app';
+```
+
+清理后 `GET /api/likes/...` 仍返回 200，Hyperdrive 自动重连，无需重启 Worker。
