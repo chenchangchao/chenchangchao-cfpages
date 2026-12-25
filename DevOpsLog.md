@@ -1910,3 +1910,18 @@ select usename, client_addr, ssl from pg_stat_activity ... where usename='cfpage
 
 - Hyperdrive 是账号级资源，GitHub Actions 用的 `CLOUDFLARE_API_TOKEN` 需要包含 Hyperdrive 的读权限，否则 CI 部署会因为解析绑定失败；如果 CI 报权限错误，去 token 里补 `Account → Hyperdrive → Read`。
 - 之后想更彻底地把库从公网撤掉，可以配 Workers VPC（cloudflared tunnel + `--service-id`），Hyperdrive 直接走私网。
+
+### 12.8 2026-12-25：仓库转为公开后的安全盘点
+
+仓库改为 public 后做了一次全历史扫描，结论：
+
+- 从未提交过真实密钥：`DATABASE_URL`（含超级用户与 `cfpages_app` 口令）、`PRIVATE_POST_PASSWORD`、`PRIVATE_POST_SESSION_SECRET`、`ADMIN_TOKEN`、`SUPABASE_SERVICE_ROLE_KEY` 的值在全部提交中均无命中；`.env.local` / `.dev.vars` 始终在 `.gitignore` 内。
+- 仓库里的 Supabase anon key 是设计上公开的（本就打进前端包），不算新增暴露。
+- **已知暴露**：`essay-weekly-review-2026WK31.md`、`essay-weekly-review-2026WK32.md` 两篇 `private: true` 文章的正文完整存在于仓库中（自 `c2d9d5b Add password-protected private posts` 起），站点上的密码保护只是运行时校验，GitHub 上可直接读全文。
+
+当前决定（2026-12-25）：保持公开、暂不处理。
+
+后续若要修复，两条路：
+
+1. 仓库改回 private（最省事，历史不动）。
+2. 保持公开并清理：把正文移出仓库（保留 frontmatter、正文放到被忽略的源目录，`scripts/sync-private-posts.mjs` 从那里读取），再用 `git filter-repo --path <两篇文件>` 重写历史并 force push，同时轮换文章访问密码（历史里的旧口令若曾出现需一并替换）。
