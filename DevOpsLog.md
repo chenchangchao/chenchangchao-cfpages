@@ -1925,3 +1925,32 @@ select usename, client_addr, ssl from pg_stat_activity ... where usename='cfpage
 
 1. 仓库改回 private（最省事，历史不动）。
 2. 保持公开并清理：把正文移出仓库（保留 frontmatter、正文放到被忽略的源目录，`scripts/sync-private-posts.mjs` 从那里读取），再用 `git filter-repo --path <两篇文件>` 重写历史并 force push，同时轮换文章访问密码（历史里的旧口令若曾出现需一并替换）。
+
+#### 口令轮换（2026-12-25）
+
+`cfpages_app` 的口令在调试聊天/终端里出现过一次，做了一次完整轮换，四处必须同时改，少一处就会 503：
+
+```bash
+# 1) 数据库侧（管理员连接，脚本会 alter role password）
+DATABASE_URL=postgresql://postgres:<admin>@host:port/postgres \
+LIKES_APP_PASSWORD=<新口令> node scripts/init-likes-db.mjs
+
+# 2) Hyperdrive 的源库口令（改完 modified_on 会变）
+bunx wrangler hyperdrive update f7e7f7cd72c04d119dbc79e80d7e7a85 --origin-password <新口令>
+
+# 3) Worker 兜底 secret
+printf '%s' "postgresql://cfpages_app:<新口令>@host:port/cfpages_likes" | bunx wrangler secret put DATABASE_URL
+
+# 4) 本地 .dev.vars / .env.local
+```
+
+验证：
+
+```txt
+新口令 psql 登录            -> cfpages_app 登录成功
+旧口令 psql 登录            -> password authentication failed
+线上 GET  /api/likes/...    -> 200 {"likes":4,...}
+线上 POST + 同 cookie 再点   -> counted:true / counted:false
+```
+
+注意 `wrangler hyperdrive update` 偶发 `fetch failed`（网络抖动），重试一次即可；Hyperdrive 里已认证的老连接会保留到自然回收，不影响安全性，因为新会话必须用新口令。
